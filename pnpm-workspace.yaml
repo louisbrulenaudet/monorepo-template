@@ -46,7 +46,7 @@ catalog:
   cspell: ^10.4.0
   eslint-plugin-better-tailwindcss: ^4.10.0
   happy-dom: ^21.0.4
-  hono: ^4.13.14
+  hono: ^4.13.16
   jscpd: ^5.4.2
   knip: ^6.43.0
   oxc-transform-react: ^0.156.0
