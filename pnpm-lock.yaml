@@ -124,8 +124,8 @@ catalogs:
       specifier: ^21.0.4
       version: 21.0.4
     hono:
-      specifier: ^4.13.14
-      version: 4.13.14
+      specifier: ^4.13.16
+      version: 4.13.23
     jscpd:
       specifier: ^5.4.2
       version: 5.4.2
@@ -404,7 +404,7 @@ importers:
         version: link:../../packages/hono-middleware
       hono:
         specifier: 'catalog:'
-        version: 4.13.14
+        version: 4.13.23
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 'catalog:'
@@ -472,7 +472,7 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: 'catalog:'
-        version: 0.9.1(hono@4.13.14)(zod@4.6.7)
+        version: 0.9.1(hono@4.13.23)(zod@4.6.7)
       '@repo/enums-common':
         specifier: workspace:*
         version: link:../enums-common
@@ -481,7 +481,7 @@ importers:
         version: 11.9.0(vite@8.3.5)(wrangler@4.154.0(@types/node@26.6.5))
       '@sentry/hono':
         specifier: 'catalog:'
-        version: 11.9.0(@sentry/cloudflare@11.9.0(vite@8.3.5)(wrangler@4.154.0(@types/node@26.6.5)))(hono@4.13.14)
+        version: 11.9.0(@sentry/cloudflare@11.9.0(vite@8.3.5)(wrangler@4.154.0(@types/node@26.6.5)))(hono@4.13.23)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -494,7 +494,7 @@ importers:
         version: 26.6.5
       hono:
         specifier: 'catalog:'
-        version: 4.13.14
+        version: 4.13.23
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -4478,6 +4478,11 @@ packages:
 
   ajv-formats@3.0.1:
     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
@@ -5086,8 +5091,8 @@ packages:
   hermes-parser@0.25.1:
     resolution: {integrity: sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==}
 
-  hono@4.13.14:
-    resolution: {integrity: sha512-yhRLQ21U6qa9Hsu2N7Qcbh8tE+WKEcoErjIo56LeSGiGXGp9sA7UpE86Ui9uexb61KakiGwuHMn2QdV7w6i6kQ==}
+  hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -6432,10 +6437,12 @@ packages:
   yuku-core@0.19.0:
     resolution: {integrity: sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.19.0:
     resolution: {integrity: sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zigpty@0.2.1:
     resolution: {integrity: sha512-MR9JqJx2wf5f4wz8zpx050AlqrmWeIW+1h0SO5iEyhG3HFRjY5luC3szS2ux2EGuPjE5OU9ZAuiCBeMWBTrqZw==}
@@ -7372,13 +7379,13 @@ snapshots:
       '@inquirer/select': 5.2.8(@types/node@26.6.5)
       commander: 14.0.3
       esbuild: 0.25.12
-      hono: 4.13.14
+      hono: 4.13.23
     transitivePeerDependencies:
       - '@types/node'
 
-  '@hono/zod-validator@0.9.1(hono@4.13.14)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.14
+      hono: 4.13.23
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -8557,13 +8564,13 @@ snapshots:
     dependencies:
       '@sentry/core': 11.9.0
 
-  '@sentry/hono@11.9.0(@sentry/cloudflare@11.9.0(vite@8.3.5)(wrangler@4.154.0(@types/node@26.6.5)))(hono@4.13.14)':
+  '@sentry/hono@11.9.0(@sentry/cloudflare@11.9.0(vite@8.3.5)(wrangler@4.154.0(@types/node@26.6.5)))(hono@4.13.23)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/conventions': 0.27.0
       '@sentry/core': 11.9.0
       '@sentry/server-utils': 11.9.0
-      hono: 4.13.14
+      hono: 4.13.23
     optionalDependencies:
       '@sentry/cloudflare': 11.9.0(vite@8.3.5)(wrangler@4.154.0(@types/node@26.6.5))
 
@@ -10360,7 +10367,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  hono@4.13.14: {}
+  hono@4.13.23: {}
 
   hookified@1.15.1: {}
 
