@@ -64,7 +64,7 @@ catalog:
   turbo: 2.11.10
   typescript: ^7.0.2
   vite: ^8.3.5
-  vite-plus: ^1.4.0
+  vite-plus: ^1.5.1
   vitest: ^5.0.5
   wrangler: ^4.154.0
   zod: ^4.6.7
