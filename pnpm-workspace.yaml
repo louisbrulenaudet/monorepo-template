@@ -8,8 +8,8 @@ catalogPrune: true
 catalog:
   '@changesets/changelog-github': ^1.0.1
   '@changesets/cli': ^3.0.3
-  '@cloudflare/vite-plugin': 2.0.0-beta.v.6
-  '@cloudflare/vitest-plugin': ^1.4.9
+  '@cloudflare/vite-plugin': 2.0.0-rc.9
+  '@cloudflare/vitest-plugin': ^1.10.3
   '@hono/cli': 1.0.0-rc.8
   '@hono/zod-validator': ^0.9.1
   '@playwright/cli': ^0.1.22
@@ -42,7 +42,7 @@ catalog:
   '@vitejs/devtools-vitest': ^0.8.0
   '@vitest/ui': ^5.0.5
   '@vitejs/plugin-react': ^6.1.2
-  cf: 1.0.0-beta.24
+  cf: 1.0.0-rc.7
   cspell: ^10.4.0
   eslint-plugin-better-tailwindcss: ^4.10.0
   happy-dom: ^21.0.4
@@ -66,7 +66,7 @@ catalog:
   vite: ^8.3.5
   vite-plus: ^1.4.0
   vitest: ^5.0.5
-  wrangler: ^4.154.0
+  wrangler: ^4.171.0
   zod: ^4.6.7
 
 # Transitive '*' ranges would otherwise pull the newest @types/node major, ahead of the Node 26 engine.
