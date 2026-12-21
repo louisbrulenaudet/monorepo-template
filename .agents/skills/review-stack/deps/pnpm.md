@@ -33,7 +33,7 @@ Read the scope; run `pnpm deps:check` and `pnpm audit --audit-level=high`.
 ## Axes
 
 - **Catalog hygiene**: third-party deps on `catalog:`, internal on `workspace:*` (one-off drift); no accidental major skew between related packages.
-- **Supply chain**: `minimumReleaseAge` left at the 1440 default and its excludes still needed (Cloudflare/cf/wrangler/miniflare/typescript intentionally exempt); `trustPolicy: no-downgrade` + provenance window; `permissions` `build` grants minimal (esbuild/sharp/workerd) with `strictDepBuilds` fail-closed; `skills` grants only for direct dependencies whose skills were read, and `skills.dirs` never names `.claude/skills`; `blockExoticSubdeps`; `audit.ignore` entries (not the deprecated `auditConfig`) absent or justified.
+- **Supply chain**: `minimumReleaseAge` left at the 1440 default and its excludes still needed (Cloudflare/cf/wrangler/miniflare/typescript intentionally exempt); `trustPolicy: no-downgrade` + provenance window; `permissions` `build` grants minimal (esbuild/sharp/workerd) with `strictDepBuilds` fail-closed; `skills` grants only for direct dependencies whose skills were read, and generated links ignored in both skill directories; `blockExoticSubdeps`; `audit.ignore` entries (not the deprecated `auditConfig`) absent or justified.
 - **Workspace layout**: globs match reality; no hoisting workarounds masking phantom dependencies.
 - **Version currency**: new security settings or catalog features worth adopting; `devEngines.packageManager` pin current.
 - **Agent loop**: install deterministic in CI and worktrees (`--frozen-lockfile --prefer-offline`); scripts discoverable via `pnpm run`; one place to add a dependency.

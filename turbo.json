@@ -120,7 +120,7 @@
       ]
     },
     "//#hooks:test": {
-      "description": "sh -n plus the regression table for the agent guard hooks.",
+      "description": "Type-check root tooling and run the shell and Node hook tests.",
       "cache": false
     },
     "//#release:check": {
@@ -161,7 +161,7 @@
         "!vitest.setup.*"
       ],
       "outputs": [".cloudflare/output/**"],
-      "env": ["NODE_ENV"]
+      "env": ["NODE_ENV", "SKIP_ENV_FILES"]
     },
     "test": {
       "description": "Run Vitest (Workers pool for worker-* apps; Node for front-*).",

@@ -7,6 +7,7 @@
     "@changesets/cli": "catalog:",
     "@playwright/cli": "catalog:",
     "@tanstack/eslint-plugin-query": "catalog:",
+    "@types/node": "catalog:",
     "@vitest/ui": "catalog:",
     "cf": "catalog:",
     "cspell": "catalog:",
@@ -22,14 +23,15 @@
     "syncpack": "catalog:",
     "tailwindcss": "catalog:",
     "turbo": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "catalog:lint",
+    "typescript7": "catalog:",
     "vite-plus": "catalog:",
     "wrangler": "catalog:"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.16.0",
+      "version": "12.30.1",
       "onFail": "download"
     },
     "runtime": {
@@ -78,7 +80,7 @@
     "fix": "pnpm run types && pnpm run deps:fix && pnpm run deps:format && pnpm run lint:fix && pnpm run format:fix",
     "format:check": "oxfmt --check .",
     "format:fix": "oxfmt .",
-    "hooks:test": "sh hooks/tests/run.sh",
+    "hooks:test": "tsc -p tsconfig.json && sh hooks/tests/run.sh",
     "jscpd": "jscpd .",
     "jscpd:agent": "jscpd . --reporters ai",
     "knip": "knip",

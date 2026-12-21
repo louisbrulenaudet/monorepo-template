@@ -2,7 +2,7 @@
 id: typescript
 summary: shared presets, strictness, resolution, TS 7 readiness
 families: [toolchain]
-packages: [typescript, @types/node]
+packages: [typescript, typescript7, @typescript/typescript6, @types/node]
 paths: [packages/typescript-config/**, **/tsconfig*.json, .claude/rules/quality/typescript-config.md]
 ---
 
@@ -30,6 +30,7 @@ Read every preset and consuming tsconfig; map preset → consumers.
 
 ## Axes
 
+- **Compiler and API**: verify native `tsc` and both editor paths resolve TypeScript 7. Check whether Query lint still needs the root compatibility API.
 - **Strictness**: every app/package extends the strictest appropriate preset; no unjustified per-app weakening; exact-optional/bind/call flags consistent with current recommendations.
 - **Module resolution & emit**: `moduleResolution: bundler` (or current recommendation) for Vite/Workers; no `noEmit` conflicts; `verbatimModuleSyntax` / type-import discipline; `isolatedModules` for single-file transpilers.
 - **Monorepo layout**: presets consumed everywhere (no drift); workspace imports over path aliases, never importing an app; precise include/exclude (tests, generated files).

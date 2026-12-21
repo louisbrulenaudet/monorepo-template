@@ -2,13 +2,13 @@
 
 ## Overview
 
-The `hooks/` directory holds **shared agent hook scripts** for Claude Code, Cursor, and Codex. Hooks observe or control the agent loop: block unsafe git commands, format/lint after edits, and log debug events. Scripts are tool-agnostic; wiring lives in [`.claude/settings.json`](../.claude/settings.json), [`.cursor/hooks.json`](../.cursor/hooks.json), and [`.codex/hooks.json`](../.codex/hooks.json) (the git guards only).
+The `hooks/` directory holds **shared agent hook scripts** for Claude Code, Cursor, and Codex. Hooks observe or control the agent loop: block unsafe git commands, format/lint after edits, and log debug events. Scripts are tool-agnostic; wiring lives in [`.claude/settings.json`](../.claude/settings.json), [`.cursor/hooks.json`](../.cursor/hooks.json), and [`.codex/hooks.json`](../.codex/hooks.json).
 
 Guardrails enforced here mirror rule [`core/guardrails`](../.claude/rules/core/guardrails.md).
 
 ## Structure
 
-`lib/` sourced helpers, never executed (`guard.sh`: payload, verdicts, fail-closed trap, the segment loop; `parse-command.sh`: the quote-aware parser) · `git/` shell-command guards · `security/` content guards (Claude only) · `quality/` post-edit format + lint and the stop gate · `session/` session-start context · `logging/` debug logs · `tests/run.sh` (`pnpm hooks:test`; also covers the `.claude/status-line/` scripts) · `logs/` git-ignored runtime output, size-capped. Per-script triggers: [Hook Behavior Summary](#hook-behavior-summary).
+`lib/` sourced helpers, never executed (`guard.sh`: payload, verdicts, fail-closed trap, the segment loop; `parse-command.sh`: the quote-aware parser) · `git/` shell-command guards · `security/` content guards (Claude and Codex) · `codex/` Node 26 adapters · `quality/` post-edit format + lint and the stop gate · `session/` session-start context · `logging/` debug logs · `tests/run.sh` (`pnpm hooks:test`; also covers the `.claude/status-line/` scripts) · `logs/` git-ignored runtime output, size-capped. Per-script triggers: [Hook Behavior Summary](#hook-behavior-summary).
 
 ## Where to Change Things
 
@@ -29,9 +29,16 @@ Guardrails enforced here mirror rule [`core/guardrails`](../.claude/rules/core/g
 
 ## Wiring
 
-Paths in `.cursor/hooks.json` and `.claude/settings.json` are **relative to the repo root** (e.g. `hooks/git/guard-secret-commit.sh`). Codex sets no project-dir variable, so `.codex/hooks.json` resolves the root with `git rev-parse --show-toplevel`; it runs project hooks only after the user trusts the `.codex/` layer (`/hooks`).
+Paths in `.cursor/hooks.json` and `.claude/settings.json` are **relative to the repo root** (e.g. `hooks/git/guard-secret-commit.sh`). Codex sets no project-dir variable, so `.codex/hooks.json` resolves the root with `git rev-parse --show-toplevel`; it runs project hooks after the user trusts the project and reviews the individual hooks (`/hooks`).
 
-## Authoring Conventions
+## Codex
+
+- `codex/run.mjs` handles the local event contract. Keep stdout empty or JSON. Scope SQLite state to a private per-session directory and transact updates across processes. Never persist raw prompts, commands, patches or transcripts.
+- `codex/paths.mjs` uses `pc_segments` and `pc_argv` without evaluating shell input. Send all normalized patch targets together to the generated-file guard, including both sides of moves. Scan only added content for credentials. A failed patch guard exits 2.
+- `codex/rules.mjs` reads the Claude rule tree and workspace guides. Keep the 32 KiB cap and retain overflow for future access. Rehydrate at `SessionStart` with source `compact`. `PostCompact` cannot inject instructions.
+- Add regression cases to `tests/codex.mjs`. Run checks with temporary repositories and a fake pnpm. The real stop gate runs only on a changed diff and keeps no Codex diagnostic log.
+
+## Shell authoring conventions
 
 - **Shebang**: `#!/usr/bin/env sh` - POSIX shell. `jq` is **required** (the old `sed` fallback was removed: it left JSON escapes intact, so `-m \"note about .env.local\"` re-split into words and produced false denials).
 - **Project root**: `ROOT="${CURSOR_PROJECT_DIR:-${CLAUDE_PROJECT_DIR:-.}}"`
@@ -82,12 +89,12 @@ Unquoted backticks and `$( … )` split segments like any separator, and `guard_
 | `git/guard-secret-commit.sh` | Cursor `beforeShellExecution`; Claude PreToolUse Bash; Codex PreToolUse `^Bash$` | Secret path named, or in the set `git add --dry-run` (or `commit -a`) would stage |
 | `git/guard-destructive-git.sh` | Cursor `beforeShellExecution`; Claude PreToolUse Bash; Codex PreToolUse `^Bash$` | reset --hard, push --force, checkout --, etc. |
 | `quality/check-changed.sh` | Cursor `afterFileEdit`; Claude PostToolUse Edit\|Write | oxlint reports problems on `.ts`/`.tsx`/`.js`/`.jsx`/`.mjs`/`.cjs` (never `.d.ts`); oxfmt runs first and never blocks |
-| `security/guard-secret-content.sh` | Claude PreToolUse Edit\|Write | written content matches a high-signal credential pattern |
-| `security/guard-generated-files.sh` | Claude PreToolUse Edit\|Write | the target is a generated artifact (`.cloudflare/**` - cf Build Output, `Env` types, local dev state - `routeTree.gen.ts`, `CHANGELOG.md`, `pnpm-lock.yaml`, `dist/**`, `build/**`) - a hook rather than an `Edit(...)` deny, because those denies also blocked the generators inside the sandbox. For the same reason there are deliberately no `Read(...)` denies on `coverage/**`, `*.tsbuildinfo`, or `*.map` (tsc incremental builds and the cf source-map upload read them) |
+| `security/guard-secret-content.sh` | Claude PreToolUse Edit\|Write and Codex `apply_patch` | written content matches a high-signal credential pattern |
+| `security/guard-generated-files.sh` | Claude PreToolUse Edit\|Write and Codex `apply_patch` | the target is a generated artifact (`.cloudflare/**` - cf Build Output, `Env` types, local dev state - `routeTree.gen.ts`, `CHANGELOG.md`, `pnpm-lock.yaml`, `dist/**`, `build/**`) - a hook rather than an `Edit(...)` deny, because those denies also blocked the generators inside the sandbox. For the same reason there are deliberately no `Read(...)` denies on `coverage/**`, `*.tsbuildinfo`, or `*.map` (tsc incremental builds and the cf source-map upload read them) |
 | `lib/guard.sh` | sourced by every guard | n/a - owns the verdict helpers and the fail-closed trap |
 | `lib/parse-command.sh` | sourced by `guard_command` (git guards) | n/a - defines functions, never exits |
-| `quality/stop-gate.sh` | Cursor `stop`; Claude Stop | the diff changed since the last check and lint, format, syncpack, or `check-types --affected` fails. Cursor gets a `followup_message` instead of exit 2 |
-| `session/session-context.sh` | Cursor sessionStart; Claude SessionStart | never - prints context (Claude stdout, Cursor `additional_context`) only when something is wrong: a missing or stale install, a missing `apps/*/.cloudflare/types/index.d.ts` (apps with a `types` script; no staleness check, because cf rewrites the file only when its content changes), a dev port already bound |
+| `quality/stop-gate.sh` | Cursor `stop`; Claude and Codex Stop | the diff changed since the last check and lint, format, syncpack, or `check-types --affected` fails. Cursor gets a `followup_message` instead of exit 2 |
+| `session/session-context.sh` | Cursor sessionStart; Claude and Codex SessionStart | never - prints context (Claude stdout, Cursor `additional_context`) only when something is wrong: a missing or stale install, a missing `apps/*/.cloudflare/types/index.d.ts` (apps with a `types` script; no staleness check, because cf rewrites the file only when its content changes), a dev port already bound |
 | `logging/instructions-loaded.sh` | Claude InstructionsLoaded (async) | never - this event ignores the exit code |
 
 ### Stop gate

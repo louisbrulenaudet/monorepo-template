@@ -19,7 +19,12 @@ field() {
 LOOPS=$(field '.loop_count // 0')
 [ "${LOOPS:-0}" -gt 0 ] 2>/dev/null && exit 0
 
-[ -z "$(git status --porcelain 2>/dev/null)" ] && exit 0
+if [ -n "${CODEX_GATE_DIR:-}" ]; then
+  umask 077
+  [ -z "$(git ls-files -u)" ] || exit 0
+else
+  [ -z "$(git status --porcelain 2>/dev/null)" ] && exit 0
+fi
 # A checkout that was never installed has nothing to run the gate with; the
 # SessionStart hook already tells the agent to install.
 [ -x node_modules/.bin/turbo ] || exit 0
@@ -36,9 +41,20 @@ FINGERPRINT=$({
 SESSION=$(field '.session_id // .conversation_id // "default"')
 SESSION=$(printf '%s' "$SESSION" | tr -c 'A-Za-z0-9_-' '_')
 STATE="${TMPDIR:-/tmp}/claude-stop-gate-${SESSION}"
+LOG="$STATE.log"
+if [ -n "${CODEX_GATE_DIR:-}" ]; then
+  STATE="$CODEX_GATE_DIR/checked"
+  LOG=/dev/null
+  BASE="$CODEX_GATE_DIR/before"
+  if [ "$(field '.hook_event_name')" = UserPromptSubmit ]; then
+    printf '%s\n' "$FINGERPRINT" >"$BASE"
+    exit 0
+  fi
+  [ -r "$BASE" ] || exit 0
+  [ "$(cat "$BASE")" = "$FINGERPRINT" ] && exit 0
+fi
 [ "$(cat "$STATE" 2>/dev/null)" = "$FINGERPRINT" ] && exit 0
 
-LOG="${TMPDIR:-/tmp}/claude-stop-gate-${SESSION}.log"
 export NO_COLOR=1 FORCE_COLOR=0 TURBO_UI=false
 STATUS=0
 pnpm run types >"$LOG" 2>&1 || STATUS=1
@@ -52,6 +68,8 @@ pnpm turbo run check-types --affected \
   --output-logs=errors-only --continue=dependencies-successful >>"$LOG" 2>&1 || STATUS=1
 printf '%s\n' "$FINGERPRINT" >"$STATE" 2>/dev/null || true
 [ "$STATUS" -eq 0 ] && exit 0
+
+[ -z "${CODEX_GATE_DIR:-}" ] || exit 2
 
 ESC=$(printf '\033')
 MSG="Stop gate: the fast checks fail on the current working tree (lint, format, syncpack, check-types --affected). Fix the diagnostics below, or tell the user why they are out of scope for this task.

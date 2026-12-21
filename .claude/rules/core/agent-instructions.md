@@ -6,6 +6,7 @@ paths:
   - "**/CLAUDE.md"
   - ".claude/agents/**"
   - ".cursor/agents/**"
+  - ".codex/**"
 ---
 
 # Agent Instructions
@@ -16,6 +17,11 @@ How the instruction layers load, and how to edit them without growing context. L
 
 - Root `CLAUDE.md` → `@AGENTS.md` and every rule without `paths` load at session start and in every custom subagent. Path-scoped rules and a nested `CLAUDE.md` → `AGENTS.md` load when a matching file is Read (subagents included) and then stay loaded. Built-in `Explore` / `Plan` skip root `CLAUDE.md`, `AGENTS.md`, and the always-on rules; they load nested guides and path-scoped rules only on file access.
 - Markdown links are never followed: a link costs only its text, and the target loads only if an agent Reads it.
+
+## Loading in Codex
+
+- Keep rules in the existing twins. Codex reads the Claude body and its optional `paths:` list of double-quoted globs. Run `pnpm hooks:test` after changing the format or patterns.
+- Keep command policy in `.codex/rules/*.rules` and event wiring in `.codex/hooks.json`. Review new and changed hooks before use. Local setup and limits are in `hooks/README.md`.
 
 ## Placement
 

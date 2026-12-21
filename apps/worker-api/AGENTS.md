@@ -61,7 +61,7 @@ Before shipping auth or other abuse-prone public writes, add a Workers [Rate Lim
 | Command | Description |
 |---------|-------------|
 | `pnpm -w turbo run dev --filter=worker-api` | `cf dev`: Vite on :8700, ready when it prints `Local: http://localhost:8700/`. `SENTRY_DSN=<dsn>` in front turns Sentry on; without it the plugin warns `Missing required secrets for Worker "worker-api": SENTRY_DSN`, which is expected, and Sentry stays off |
-| `pnpm -w turbo run build --filter=worker-api` | `cf build` (mode `production`) into `.cloudflare/output/v0/` |
+| `pnpm -w turbo run build --filter=worker-api` | `cf build` (mode `production`) into `.cloudflare/output/v1/` |
 | `pnpm -w types` | `cf workers types`: regenerate `.cloudflare/types/index.d.ts` after editing `cloudflare.config.ts` |
 | `pnpm --filter=worker-api exec cf workers check --prebuilt --mode production` | After a build, and after dependency or DTO changes: bundle size and startup timings as JSON, CPU profile in `worker-startup.cpuprofile` (gitignored) |
 | `pnpm --filter=worker-api exec hono --help` | **Run first when working on this app.** Hono CLI (`@hono/cli`, a devDependency) agent guide from the installed version, so it cannot drift; every command prints JSON, `--plain` is for humans |

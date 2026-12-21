@@ -4,7 +4,6 @@
   "treatConfigHintsAsErrors": true,
   "workspaces": {
     "apps/front-*": {
-      "entry": ["cloudflare.config.ts"],
       "includeEntryExports": false,
       "ignoreDependencies": [
         "@tanstack/react-devtools!",
@@ -22,12 +21,14 @@
       ],
     },
     "apps/!(front-*)": {
-      "entry": ["cloudflare.config.ts"],
       "includeEntryExports": false,
-      "ignoreDependencies": ["cloudflare"],
     },
     ".": {
-      "entry": [".github/actions/**/*.mjs!"],
+      "entry": [
+        ".github/actions/**/*.mjs!",
+        "hooks/codex/run.mjs!",
+        "hooks/tests/codex.mjs!",
+      ],
       "project": [
         "**/*.{css,js,cjs,mjs,jsx,ts,cts,mts,tsx}!",
         "!.agents/**",

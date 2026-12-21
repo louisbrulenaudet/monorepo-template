@@ -5,7 +5,7 @@ description: "USE WHEN: running, finding, or troubleshooting Cloudflare CLI (`cf
 
 # Cloudflare CLI (cf)
 
-`cf` (exact catalog pin) replaces Wrangler for dev, build, types, and deploy. Each app is configured by a typed `apps/<app>/cloudflare.config.ts` and built through the Cloudflare Vite plugin 2.0 beta (`apps/<app>/vite.config.ts`). `cf` is a devDependency of the root and of each app: run it through the package scripts or `pnpm --filter=<app> exec cf …`, never a global install. The beta changes between releases, so the installed `--help` beats memory and these notes.
+`cf` (exact catalog pin) replaces Wrangler for dev, build, types, and deploy. Each app is configured by a typed `apps/<app>/cloudflare.config.ts` and built through the Cloudflare Vite plugin 2.x (`apps/<app>/vite.config.ts`). `cf` is a devDependency of the root and of each app: run it through the package scripts or `pnpm --filter=<app> exec cf …`, never a global install. The CLI changes between releases, so the installed `--help` beats memory and these notes.
 
 ## Find the command
 
@@ -22,7 +22,7 @@ Run from the repo root; each script runs in its app directory, next to `cloudfla
 | Task | Command | Notes |
 |------|---------|-------|
 | Dev server | `pnpm --filter=<app> dev` (`cf dev`) | Runs Vite and forwards only `--mode`; ports stay in `vite.config.ts` (rule `backend/ports`). Background task and readiness: skill `run-app` |
-| Build | `pnpm turbo run build --filter=<app>` (`cf build`) | Production mode; writes `.cloudflare/output/v0/` |
+| Build | `pnpm turbo run build --filter=<app>` (`cf build`) | Production mode; writes `.cloudflare/output/v1/` |
 | `Env` types | `pnpm types` (`cf workers types`, worker-api) | The turbo `types` task also runs before `check-types`; front-app has type generation off |
 | Startup profile | `pnpm --filter=worker-api exec cf workers check --prebuilt --mode production`, after a build | JSON bundle size and startup timings; writes `worker-startup.cpuprofile` (gitignored). Needs a Worker entrypoint, so not front-app |
 | Deploy, upload | `pnpm run deploy`, `pnpm run upload` | Humans and CD only |
@@ -39,7 +39,7 @@ Allowed during a production investigation the user asked for; hand the command o
 
 - `cf dev` runs mode `development`; `cf build` and `cf deploy` run `production` unless given `--mode staging`; the Workers Vitest pool loads `test`; a Preview build is `ctx.isPreview` under `production`. Any other mode throws in `cloudflare.config.ts`.
 - Select a mode with `--mode`, never Wrangler's `--env`.
-- Build Output, per app under `.cloudflare/output/v0/`: `config.json` (records `buildContext.mode` and `isPreview`), `workers/default/worker.config.json`, `workers/default/bundle/` (the Worker plus its `.map` files, uploaded as source maps), `workers/default/assets/` (the client build).
+- Build Output, per app under `.cloudflare/output/v1/`: `config.json` (records `buildContext.mode` and `isPreview`), `workers/default/worker.config.json`, `workers/default/bundle/` (the Worker plus its `.map` files, uploaded as source maps), `workers/default/assets/` (the client build).
 - Every `--prebuilt` command passes exactly the mode `config.json` records; a mismatch fails ("The Build Output was created with mode …"). Preview output deploys only through `cf previews deploy --prebuilt`.
 - `.cloudflare/**` (Build Output, `types/`, local dev `state/`) is generated and gitignored, and the edit hook blocks hand edits. Change `cloudflare.config.ts` or the source, then rebuild or run `pnpm types`.
 
@@ -66,7 +66,7 @@ Allowed during a production investigation the user asked for; hand the command o
 - Deploy, upload, promote, roll back, or preview: `pnpm run deploy`, `pnpm run upload`, `pnpm preview:*`, `cf deploy`, `cf workers versions create`, `cf workers deployments create`, `cf workers triggers deploy`, `cf previews deploy`, `cf previews delete`. CD and the Previews workflow own them (rules `ops/cd`, `ops/previews`, `ops/release`); hand the exact command to the user.
 - Log in: `cf auth login` (root script `login:cloudflare`) is the user's. cf reads `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` like Wrangler did; `CF_ACCOUNT_ID` is a deprecated alias.
 - Run `cf dev`, `cf build`, `cf deploy`, or `cf init` in a directory without `cloudflare.config.ts` (autoconfiguration rewrites the project), or `cf migrate` anywhere (it rewrites a Wrangler project's files for cf). A new app copies an existing app's `cloudflare.config.ts` and `vite.config.ts`, then is adapted by hand.
-- Change account state without `--local` - a KV, D1, or R2 write or delete, `cf workers secrets update|delete|bulk`, `cf workers delete` - unless the user asked for that exact operation and its `--dry-run` matched.
+- Change account state without `--local` - a KV, D1, or R2 write or delete, `cf workers secrets update|delete|bulk-edit`, `cf workers delete` - unless the user asked for that exact operation and its `--dry-run` matched.
 
 For the hand-off: promote or roll back with `pnpm --filter=<app> exec cf workers deployments create --worker <app>-production --strategy percentage --versions '[{"version_id":"<id>","percentage":100}]'` (earlier ids: `cf workers deployments list --worker <app>-production`); after the first production deploy, or when a Preview has no URL, `pnpm --filter=<app> exec cf workers triggers deploy --mode production` applies `previewUrls` and workers.dev once per app.
 
@@ -100,7 +100,7 @@ The root devDependency `wrangler` stays for what cf lacks. Run it as `pnpm exec 
 | `wrangler.jsonc`, `--env <name>` | `cloudflare.config.ts`, `--mode <name>` |
 | `wrangler dev` / `deploy` / `types` | `cf dev` / `cf deploy --prebuilt --mode production` / `cf workers types`, through the app scripts |
 | Committed `worker-configuration.d.ts`, `types:check` | Gitignored `.cloudflare/types/index.d.ts`, regenerated before `check-types`; no check task |
-| `dist/` | `.cloudflare/output/v0/` |
+| `dist/` | `.cloudflare/output/v1/` |
 | `wrangler check startup` | `cf workers check` |
 | `wrangler versions deploy`, `wrangler rollback` | `cf workers deployments create` with the version id |
 | `wrangler secret put` (prompts for the value) | `cf workers secrets update --type secret_text --text <value>` (no prompt: read the value without echo, as in Secrets) |
@@ -108,7 +108,7 @@ The root devDependency `wrangler` stays for what cf lacks. Run it as `pnpm exec 
 
 ## Docs
 
-The installed `node_modules/cf/README.md` and `--help` match the pinned beta; the pages below may lag it. Append `index.md` to a page URL for Markdown; where a page and the installed `--help` disagree, the help wins.
+The installed `node_modules/cf/README.md` and `--help` match the pinned version; the pages below may lag it. Append `index.md` to a page URL for Markdown; where a page and the installed `--help` disagree, the help wins.
 
 - Overview: https://developers.cloudflare.com/cf/
 - From Wrangler: https://developers.cloudflare.com/cf/wrangler/migrate/ and the command mapping, https://developers.cloudflare.com/cf/wrangler/reference/

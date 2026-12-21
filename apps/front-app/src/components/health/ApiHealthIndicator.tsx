@@ -6,7 +6,7 @@ const DOT_BASE =
 
 const PRESENTATION: Record<
   ApiHealthStatus,
-  { label: string; dotClassName: string; loopClassName?: string }
+  { label: string; dotClassName: string }
 > = {
   [ApiHealthStatus.IDLE]: {
     label: "Offline",
@@ -14,19 +14,17 @@ const PRESENTATION: Record<
   },
   [ApiHealthStatus.CHECKING]: {
     label: "Checking…",
-    dotClassName: "bg-muted-foreground ring-muted-foreground/20",
-    loopClassName: "motion-safe:animate-health-pulse",
+    dotClassName:
+      "bg-muted-foreground ring-muted-foreground/20 motion-safe:animate-health-pulse",
   },
   [ApiHealthStatus.HEALTHY]: {
     label: "Healthy",
     dotClassName:
-      "relative bg-success ring-success/25 after:absolute after:inset-0 after:rounded-full after:opacity-0 after:glow-health",
-    loopClassName: "motion-safe:after:animate-health-glow",
+      "relative bg-success ring-success/25 after:absolute after:inset-0 after:rounded-full after:opacity-0 after:glow-health motion-safe:after:animate-health-glow",
   },
   [ApiHealthStatus.UNHEALTHY]: {
     label: "Unhealthy",
-    dotClassName: "bg-danger ring-danger/25",
-    loopClassName: "motion-safe:animate-health-shake",
+    dotClassName: "bg-danger ring-danger/25 motion-safe:animate-health-shake",
   },
 };
 
@@ -35,14 +33,11 @@ export type ApiHealthIndicatorProps = Readonly<{
 }>;
 
 export function ApiHealthIndicator({ status }: ApiHealthIndicatorProps) {
-  const { label, dotClassName, loopClassName } = PRESENTATION[status];
+  const { label, dotClassName } = PRESENTATION[status];
 
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span
-        className={cx(DOT_BASE, dotClassName, loopClassName)}
-        aria-hidden="true"
-      />
+      <span className={cx(DOT_BASE, dotClassName)} aria-hidden="true" />
       <span
         className="reserve-label"
         data-label={PRESENTATION[ApiHealthStatus.UNHEALTHY].label}

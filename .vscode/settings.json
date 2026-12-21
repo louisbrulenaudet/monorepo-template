@@ -2,6 +2,7 @@
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
+  "editor.detectIndentation": false,
   "editor.tabSize": 2,
   "editor.insertSpaces": true,
   "editor.rulers": [80],
@@ -21,7 +22,10 @@
     }
   },
   "[typescriptreact]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "never"
+    }
   },
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
@@ -30,7 +34,10 @@
     }
   },
   "[javascriptreact]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "never"
+    }
   },
   "[json]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
@@ -39,6 +46,10 @@
     "editor.defaultFormatter": "oxc.oxc-vscode",
     "files.trimTrailingWhitespace": false
   },
+  "[makefile]": {
+    "editor.insertSpaces": false,
+    "editor.formatOnSave": false
+  },
   "[yaml]": {
     "editor.formatOnSave": false
   },
@@ -46,7 +57,7 @@
     "editor.formatOnSave": false
   },
   "[jsonc]": {
-    "editor.formatOnSave": false
+    "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "editor.stickyScroll.enabled": true,
   "editor.stickyScroll.maxLineCount": 5,
@@ -72,8 +83,10 @@
     "typescriptreact": "javascript"
   },
   "files.associations": {
+    "*.mdc": "markdown",
     "*.css": "tailwindcss",
     ".oxlintrc.json": "jsonc",
+    ".oxfmtrc.json": "jsonc",
     "**/.vite-hooks/*": "shellscript"
   },
   // unpkg is scoped to @changesets/config: the bare domain would trust any npm package.
@@ -85,6 +98,7 @@
   // vite.config.ts is never a Vitest project here; only vitest.config.{ts,mts} are.
   "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,*.d.ts,**/vite.config.ts,**/dist/**,**/build/**}",
   "vitest.disableWorkspaceWarning": true,
+  "files.encoding": "utf8",
   "files.trimTrailingWhitespace": true,
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,
@@ -154,5 +168,6 @@
   "npm.autoDetect": "off",
   "npm.packageManager": "pnpm",
   "cSpell.language": "en",
-  "files.autoSave": "onFocusChange"
+  "files.autoSave": "onFocusChange",
+  "js/ts.tsdk.path": "node_modules/typescript7"
 }

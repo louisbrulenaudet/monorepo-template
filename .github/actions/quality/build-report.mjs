@@ -188,7 +188,7 @@ function readClones(file) {
   const { statistics, duplicates } = readReport(file);
   return {
     percentage: statistics.total.percentage,
-    clones: duplicates.filter((clone) => clone.isNew),
+    clones: duplicates,
   };
 }
 

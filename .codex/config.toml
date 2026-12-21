@@ -1,0 +1,49 @@
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+default_permissions = "monorepo"
+model_reasoning_effort = "high"
+web_search = "indexed"
+
+[agents]
+max_concurrent_threads_per_session = 2
+
+[permissions.monorepo]
+extends = ":workspace"
+
+[permissions.monorepo.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/.dev.vars*" = "deny"
+"**/.prod.vars*" = "deny"
+"**/.staging.vars*" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+"**/id_rsa" = "deny"
+"**/id_ed25519" = "deny"
+"**/credentials.json" = "deny"
+"**/secrets.json" = "deny"
+
+[shell_environment_policy]
+ignore_default_excludes = false
+
+[shell_environment_policy.filters]
+"SENTRY_DSN" = "exclude"
+"*PASSWORD*" = "exclude"
+
+[shell_environment_policy.set]
+SKIP_ENV_FILES = "1"
+NO_UPDATE_NOTIFIER = "1"
+TURBO_TELEMETRY_DISABLED = "1"
+TURBO_UI = "false"
+WRANGLER_SEND_METRICS = "false"
+REACT_DOCTOR_NO_TELEMETRY = "1"
+NODE_USE_ENV_PROXY = "1"
+GIT_CONFIG_COUNT = "1"
+GIT_CONFIG_KEY_0 = "core.fsmonitor"
+GIT_CONFIG_VALUE_0 = "false"
+
+[mcp_servers.cloudflare-docs]
+url = "https://docs.mcp.cloudflare.com/mcp"
+enabled_tools = ["search_cloudflare_documentation"]

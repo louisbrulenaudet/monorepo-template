@@ -17,6 +17,10 @@ Shared presets live in `@repo/typescript-config`. Apps and libraries **extend** 
 | `vite-node.json` | Vite build-time config only (extends `strict`) | `types: ["node"]`, no DOM; `noEmit` |
 | `tests.json` | **mixin** appended after a runtime preset | no `lib` / `target`; tests tsbuildinfo path, `tests/` + `src/` include, exclude |
 
+## Root tooling
+
+The root `typescript7` alias provides `tsc` and the editor language server. App and package manifests use TypeScript 7 from the default catalog. The root `typescript` dependency uses `catalog:lint` for the older JavaScript API required by `@typescript-eslint/utils` via the Query lint plugin. Remove this split once that peer supports TypeScript 7, and update both editor paths together.
+
 ## Deliberate omissions
 
 - **No preset-level `types` for Workers.** `types` defaults to `[]` since TS 6, so a Worker app sets no `types` and includes `cloudflare.config.ts` and `.cloudflare/types`: the generated file carries `Env` and the workerd runtime types, and no visible `@types/*` auto-loads - `@types/node`, installed for `vite.config.ts`, would put Node globals on Worker code. Runtime types come from `cf workers types`, never the shared preset; add `@cloudflare/workers-types` only for a shared library with no `cloudflare.config.ts`. `allowImportingTsExtensions` lives in `library.json`, `vite-node.json`, and `vite-react.json` (all `noEmit`): `cloudflare.config.ts` imports its entrypoint as `./src/index.ts`, and `@repo/enums-common` imports its own modules with `.ts` extensions so Node can load it natively from `cloudflare.config.ts`.

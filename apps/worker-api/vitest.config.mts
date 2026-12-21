@@ -6,6 +6,6 @@ import {
 const root = resolvePackageRoot(import.meta.dirname);
 
 export default defineWorkersConfig(
-  { experimental: { newConfig: true } },
+  { config: true },
   { root, test: { dir: root } },
 );

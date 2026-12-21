@@ -50,7 +50,7 @@ function ProbeResult({
   if (error instanceof FetchApiError) {
     return (
       <>
-        <span className={cx(chipClasses({ tone: "danger" }), "shrink-0")}>
+        <span className={cx(chipClasses("danger"), "shrink-0")}>
           {error.status}
         </span>
         <RequestId value={error.requestId} />
@@ -62,10 +62,7 @@ function ProbeResult({
     return (
       <>
         <span
-          className={cx(
-            chipClasses({ tone: "danger" }),
-            "shrink-0 whitespace-nowrap",
-          )}
+          className={cx(chipClasses("danger"), "shrink-0 whitespace-nowrap")}
         >
           invalid body
         </span>
@@ -90,10 +87,7 @@ function ProbeResult({
   return (
     <>
       <span
-        className={cx(
-          chipClasses({ tone: "success" }),
-          "shrink-0 whitespace-nowrap",
-        )}
+        className={cx(chipClasses("success"), "shrink-0 whitespace-nowrap")}
       >
         200 {probe.status}
       </span>

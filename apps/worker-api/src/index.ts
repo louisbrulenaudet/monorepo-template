@@ -57,19 +57,18 @@ api.use(
   }),
 );
 
+const pretty = prettyJSON();
 api.use(async function devPrettyJson(c, next) {
   if (c.env.ENVIRONMENT === AppEnvironment.DEV) {
-    return prettyJSON()(c, next);
+    return pretty(c, next);
   }
   return await next();
 });
 
-// Echo is a demo surface: it reflects caller-supplied input on an
-// unauthenticated public POST and has no rate-limit binding. 404 rather than
-// 403 so production does not advertise that the route exists at all.
 api.use("/echo", async function hideEchoInProduction(c, next) {
   if (c.env.ENVIRONMENT === AppEnvironment.PRODUCTION) {
-    return c.notFound();
+    // Hono would turn c.notFound() into a 405 advertising POST on a GET.
+    throw new HTTPException(404, { message: "Not Found" });
   }
   return await next();
 });

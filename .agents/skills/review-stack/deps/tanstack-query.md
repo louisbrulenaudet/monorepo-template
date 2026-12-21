@@ -2,8 +2,8 @@
 id: tanstack-query
 summary: queryOptions, cache semantics, mutations, devtools
 families: [frontend, tanstack]
-packages: [@tanstack/react-query, @tanstack/react-query-devtools]
-paths: [apps/front-*/src/services/**, apps/front-*/src/hooks/**, apps/front-*/src/config/query-client.ts, .claude/rules/frontend/tanstack-query.md]
+packages: [@tanstack/eslint-plugin-query, @tanstack/react-query, @tanstack/react-query-devtools]
+paths: [.oxlintrc.json, apps/front-*/src/services/**, apps/front-*/src/hooks/**, apps/front-*/src/config/query-client.ts, .claude/rules/frontend/tanstack-query.md]
 ---
 
 # TanStack Query
@@ -30,6 +30,7 @@ Read services/hooks end-to-end; trace one query from loader through component.
 
 ## Axes
 
+- **Lint**: check the Query plugin peer ranges, the TypeScript API used by its dependencies, and the two Query rules in the Oxlint frontend override.
 - **Query organization**: stable, hierarchical query keys; `queryOptions` factories co-located with services; no inline keys scattered across components.
 - **Cache semantics**: deliberate `staleTime`/`gcTime` per data type (not all-default); no `cacheTime` v4 leftovers; structural sharing intact; optimistic updates with rollback via current mutation APIs.
 - **Invalidation & mutations**: targeted `invalidateQueries` predicates; mutation → refetch flows correct; errors surfaced to UI consistently.

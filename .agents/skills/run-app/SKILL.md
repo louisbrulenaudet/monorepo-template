@@ -21,6 +21,7 @@ Run everything from the repository root. The smoke script discovers apps from `a
    pnpm exec playwright-cli open http://localhost:5174
    pnpm exec playwright-cli snapshot        # Stack check card: status, version, latency, request id
    pnpm exec playwright-cli console error   # expect no errors
+   # Use requests --all for traffic before reload. Chromium reports the reason for CORS failures.
    pnpm exec playwright-cli requests        # /api/v1/health returned 200; an earlier [FAILED] net::ERR_ABORTED is StrictMode cancelling the first signal-bound fetch
    pnpm exec playwright-cli close
    ```

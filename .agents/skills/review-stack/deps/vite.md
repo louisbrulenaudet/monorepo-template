@@ -35,7 +35,7 @@ Read the scope; run the version checks above.
 - **Plugins & ordering**: order-sensitive list (`@tailwindcss/vite`, `@vitejs/plugin-react`, router plugin, TanStack devtools plugin, Cloudflare plugin); each still needed and current.
 - **Dev server**: proxy/port/HMR vs the port registry (rule `backend/ports`, `strictPort`); startup cost; `server.warmup`.
 - **Environment & modes**: `import.meta.env` surface (`VITE_*` only, no secrets); mode-specific config; `VITE_API_BASE_URL` consistent with CI.
-- **Cloudflare integration**: plugin options (`types.generate`, `inspectorPort`); client build in `.cloudflare/output/v0/workers/default/assets/` with the emitted `_headers` / `.assetsignore`; plugin version inside the range `cf` accepts (`>=2.0.0-0 <3`, exact snapshot pin).
+- **Cloudflare integration**: plugin options (`types.generate`, `inspectorPort`); client build in `.cloudflare/output/v1/workers/default/assets/` with the emitted `_headers` / `.assetsignore`; plugin version inside the range `cf` accepts (`>=2.0.0-0 <3`, exact snapshot pin).
 - **Agent loop**: build output ignored per worktree policy; visualizer/devtools gated behind a flag; `vite build` errors actionable.
 
 ## Critical when

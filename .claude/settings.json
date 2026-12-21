@@ -384,6 +384,7 @@
       ".agents",
       ".changeset",
       ".claude",
+      ".codex",
       ".cspell",
       ".cursor",
       ".github",

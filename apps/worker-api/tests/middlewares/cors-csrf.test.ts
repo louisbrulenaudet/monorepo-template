@@ -3,8 +3,6 @@ import { env, exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import app from "../../src/index";
 
-void app;
-
 const HEALTH_URL = "http://example.com/api/v1/health";
 const SPA_ORIGIN = "http://localhost:5174";
 const PREVIEW_ORIGIN = "https://pr-7-front-app-production.acme.workers.dev";
@@ -76,6 +74,32 @@ describe("CORS and CSRF middleware", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("keeps origin decisions local to concurrent requests with different bindings", async () => {
+    const request = jsonPost({
+      Origin: SPA_ORIGIN,
+      "Sec-Fetch-Site": "cross-site",
+    });
+    const [allowed, denied] = await Promise.all([
+      app.request(HEALTH_URL, request, devEnv),
+      app.request(HEALTH_URL, request, previewEnv),
+    ]);
+
+    expect(allowed.status).toBe(405);
+    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe(SPA_ORIGIN);
+    expect(denied.status).toBe(403);
+    expect(denied.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("keeps dev wildcard CORS separate from the missing Origin check", async () => {
+    const response = await app.request(HEALTH_URL, jsonPost({}), {
+      ...devEnv,
+      CORS_ORIGINS: "",
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
   it("returns 503 when production CORS_ORIGINS is empty", async () => {

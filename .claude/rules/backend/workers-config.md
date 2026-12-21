@@ -29,11 +29,11 @@ paths:
 | `development` | `cf dev` (default) | `<app>` | Local development |
 | `staging` | `--mode staging` | `<app>-staging` | Pre-production |
 | `production` | `cf build` / `cf deploy` default; package scripts pass `--mode production` | `<app>-production` | Production |
-| `test` (`worker-api`) | `@cloudflare/vitest-plugin` (`experimental.newConfig`) | `worker-api` | Vitest pool: development values, fake secrets as text bindings ([hono-workers.md](../tests/hono-workers.md)) |
+| `test` (`worker-api`) | `@cloudflare/vitest-plugin` (`config: true`) | `worker-api` | Vitest pool: development values, fake secrets as text bindings ([hono-workers.md](../tests/hono-workers.md)) |
 | Preview (`ctx.isPreview`) | Preview build under `--mode production` | `<app>-production` | Branch / PR Previews (below) |
 
 - Pass `--mode`, never `--env`: there are no Wrangler environments.
-- The Build Output records its mode (`.cloudflare/output/v0/config.json`: `buildContext.mode`, `buildContext.isPreview`); every `--prebuilt` command (`cf deploy`, `cf workers versions create`, `cf previews deploy`) passes exactly that `--mode`.
+- The Build Output records its mode (`.cloudflare/output/v1/config.json`: `buildContext.mode`, `buildContext.isPreview`); every `--prebuilt` command (`cf deploy`, `cf workers versions create`, `cf previews deploy`) passes exactly that `--mode`.
 
 ## Preview branch (`ctx.isPreview`)
 
