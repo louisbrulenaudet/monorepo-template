@@ -31,7 +31,7 @@ Read the scope; run `pnpm jscpd` once.
 ## Axes
 
 - **Detection accuracy**: `format` covers the shipped languages; `ignore` excludes generated and vendored code without hiding authored code.
-- **PR diff**: the `--baseline-from-ref` invocations still exist at the installed version and mark new and resolved clones as the report expects.
+- **PR diff**: the `--baseline-from-ref` invocations still exist at the installed version and use `--new-only` for new and resolved clones as the report expects.
 - **Report contract**: the JSON reporter output path and fields match what `build-report.mjs` reads.
 - **Version currency**: new flags or modes that would replace workflow code (for example a built-in changed-only mode); scoring changes that shift findings.
 - **Agent loop**: `pnpm jscpd` stays report-only and its output names file and line ranges an agent can act on.

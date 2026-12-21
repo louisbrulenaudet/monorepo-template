@@ -223,13 +223,19 @@ function parseCatalog(text) {
   const lines = text.split("\n");
   /** @type {Map<string, string>} */
   const catalog = new Map();
-  let inCatalog = false;
+  let section = "";
   for (const line of lines) {
     if (/^\S/.test(line)) {
-      inCatalog = line.startsWith("catalog:");
+      section = line.split(":")[0];
       continue;
     }
-    const match = inCatalog ? /^\s+'?([^'#:\s]+)'?:\s*(\S+)/.exec(line) : null;
+    // A named catalog can supply an older API under the same dependency name.
+    if (section === "catalogs") {
+      const alias = /^    [^:]+: npm:(.+)@([^@]+)$/.exec(line);
+      if (alias) catalog.set(alias[1], alias[2]);
+      continue;
+    }
+    const match = section === "catalog" ? /^\s+'?([^'#:\s]+)'?:\s*(\S+)/.exec(line) : null;
     if (match) {
       catalog.set(match[1], match[2]);
     }
@@ -248,9 +254,10 @@ function readInstalled() {
   for (const importer of JSON.parse(result.out)) {
     for (const group of [importer.dependencies, importer.devDependencies]) {
       for (const [name, info] of Object.entries(group ?? {})) {
-        const versions = installed.get(name) ?? new Set();
+        const key = catalog.has(info.from) && !catalog.get(name)?.startsWith("npm:") ? info.from : name;
+        const versions = installed.get(key) ?? new Set();
         versions.add(info.version);
-        installed.set(name, versions);
+        installed.set(key, versions);
       }
     }
   }
@@ -361,7 +368,7 @@ for (const dep of registry.filter((d) => selected.has(d.id))) {
     for (const pkg of dep.packages) {
       const versions = [...(installed.get(pkg) ?? [])];
       const current = versions.length > 0 ? versions.join(", ") : "not installed";
-      const newest = latest === null ? "unknown" : (latest.get(pkg) ?? "= installed");
+      const newest = versions.length === 0 ? "-" : latest === null ? "unknown" : (latest.get(pkg) ?? "= installed");
       const beforeCell = before === null ? "" : ` ${before.get(pkg) ?? "-"} |`;
       console.log(`| \`${pkg}\` |${beforeCell} ${catalog.get(pkg) ?? "-"} | ${current} | ${newest} |`);
     }

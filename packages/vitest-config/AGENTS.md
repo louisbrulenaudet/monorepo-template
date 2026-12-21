@@ -65,12 +65,12 @@ import {
 const root = resolvePackageRoot(import.meta.dirname);
 
 export default defineWorkersConfig(
-  { experimental: { newConfig: true } },
+  { config: true },
   { root, test: { dir: root } }, // required for Vitest VS Code explorer (realpath)
 );
 ```
 
-`experimental: { newConfig: true }` makes `@cloudflare/vitest-plugin` (1.3.1+) read the app's `cloudflare.config.ts` in mode `test`. Fake secret values live in that mode as `bindings.text()` bindings, not in `miniflare.bindings`; the generated `Env` types come from `.cloudflare/types/index.d.ts`, which the app's `tests/tsconfig.json` includes.
+`config: true` makes `@cloudflare/vitest-plugin` read the app's `cloudflare.config.ts` in mode `test`. Fake secret values live in that mode as `bindings.text()` bindings, not in `miniflare.bindings`; the generated `Env` types come from `.cloudflare/types/index.d.ts`, which the app's `tests/tsconfig.json` includes.
 
 ## Unit vs integration (Cloudflare)
 

@@ -3,8 +3,6 @@ import { env, exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import app from "../src/index";
 
-void app;
-
 describe("worker-api root", () => {
   it("GET / returns gateway metadata with version metadata id", async () => {
     const response = await exports.default.fetch(

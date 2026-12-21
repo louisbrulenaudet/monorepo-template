@@ -12,7 +12,7 @@ Every `cloudflare.config.ts` and the `cf` workflow: config currency, modes, bind
 
 ## Ground truth
 
-- **Stale-knowledge risk**: `cf` is a beta (exact pin) and the Cloudflare Vite plugin a per-push 2.0 snapshot; commands, flags, and config keys move between releases and postdate most training data.
+- **Stale-knowledge risk**: `cf` and the Cloudflare Vite plugin have exact pins; commands, flags, and config keys move between releases and postdate most training data.
 - **Collector**: "Cloudflare Workers" for bindings, compatibility dates, observability, and Previews; the vendor documentation MCP takes precedence for vendor questions. It indexes the `/cf/` pages too.
 - **Local schema**: the `@cloudflare/config` declarations that `cf/config` re-exports are authoritative for `cloudflare.config.ts` keys at the installed version; `node_modules/cf/README.md`, `pnpm exec cf <command> --help`, and `pnpm exec cf schema <command words>` for the CLI surface.
 - **Local skill**: `.agents/skills/cf/SKILL.md`, `.agents/skills/workers-best-practices/SKILL.md`.
@@ -51,5 +51,5 @@ Assumptions broken by the compatibility date; invalid config keys; a secret as a
 ## Accepted
 
 - Config policy in [.claude/rules/backend/workers-config.md](../../../../.claude/rules/backend/workers-config.md); CD and Previews are paused behind `CD_ENABLED` / `PREVIEWS_ENABLED` on purpose.
-- Exact pins for `cf` and `@cloudflare/vite-plugin`: both are betas, and the plugin ships a snapshot per push.
+- Exact pins for `cf` and `@cloudflare/vite-plugin`: validate both versions together against each app.
 - `wrangler` stays a root devDependency for tail and Preview delete / secrets, which cf lacks; `WRANGLER_OUTPUT_FILE_PATH` carries the version-upload record until cf prints JSON for `versions create`.

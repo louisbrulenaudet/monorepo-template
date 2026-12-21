@@ -9,7 +9,7 @@ paths:
 
 - `defineConfig(({ command, mode }) => …)`, comparing `command === "build"` / `command === "serve"` explicitly.
 - `appDir` from `import.meta.url`, not `process.cwd()`. Config-time env: `loadEnv(mode, envDir, "VITE_")` - `.env*` is not in `process.env` while the config evaluates. `envDir` is `false` under `SKIP_ENV_FILES` and `appDir` otherwise, and the returned config sets the same `envDir`: the agent sandbox cannot read `.env*`, and the Cloudflare Vite plugin aborts on an unreadable env file (root `AGENTS.md`, Environment).
-- Small build-only plugins stay inline; extract one only when `front-*` apps share it. TS bundling issues: `vite --configLoader runner`.
+- Small build-only plugins stay inline; extract one only when `front-*` apps share it. TS bundling issues: `vite --configLoader native`.
 
 ## Vite 8 (Rolldown + Oxc)
 
@@ -23,7 +23,7 @@ paths:
 - Keep `reportDiagnostics`: without it, a component the compiler skips loses memoization silently instead of printing a Vite warning, and rule `frontend/react` forbids manual memo.
 
 - `cloudflare({ types: { generate: false } })`: the assets-only SPA reads no `env`. Worker settings (name, assets, observability per mode) live in `cloudflare.config.ts`.
-- `@cloudflare/vite-plugin` is pinned exactly to a numbered 2.0 beta (`2.0.0-beta.v.N`): cf requires `>=2.0.0-0 <3`, and beta numbers change behavior (v.3 errors on legacy config, v.6 turns the dev registry on), so a range would float onto untested behavior.
+- Pin `@cloudflare/vite-plugin` and `cf` exactly in the catalog. Check both app builds and deploy dry runs together when either changes.
 - No config-identity workaround plugin: plugin 2.0 no longer replaces `server.config` (1.x's copy made the injected DevTools script 500).
 
 ## DevTools
@@ -48,5 +48,5 @@ paths:
 - Fail the production `build` on missing or placeholder required `VITE_*` values; skip that check under static analysis (`knip`).
 - Declare every `VITE_*` key in `src/vite-env.d.ts`: `ViteTypeOptions.strictImportMetaEnv` makes an undeclared or misspelled read a type error instead of `any`.
 - `_headers` (cache + CSP) and `.assetsignore` (`*.map`) come from the `generated-build-artifacts` plugin, which `this.emitFile`s them in `generateBundle` for the `client` environment only; never hand-edit them. The same plugin injects a `preconnect` link to the `VITE_API_BASE_URL` origin through `transformIndexHtml`, so the first API call skips the DNS, TCP, and TLS round trips.
-- `cf build` writes the Build Output to `.cloudflare/output/v0/`, not `dist/`, with the client build in `workers/default/assets/`, where `sentry:sourcemaps` reads the maps; the only `dist/` file left is the `analyze` build's `dist/stats.html`.
+- `cf build` writes the Build Output to `.cloudflare/output/v1/`, not `dist/`, with the client build in `workers/default/assets/`, where `sentry:sourcemaps` reads the maps; the only `dist/` file left is the `analyze` build's `dist/stats.html`.
 - `optimizeDeps.entries` + `include` for heavy deps tune the dev pre-bundler only, not production bundle size.

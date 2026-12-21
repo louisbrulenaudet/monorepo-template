@@ -5,7 +5,7 @@
 
 Hard "don'ts" for every change. When one would be violated, stop and ask.
 
-The first three sections are enforced by `.claude/settings.json` and `hooks/` ([hooks/AGENTS.md](../../../hooks/AGENTS.md)); change the mechanism there, not only this wording. Claude Code runs every guard; Cursor and Codex run only the git guards, so there the secret-content and generated-file checks are advisory.
+The first three sections are enforced by `.claude/settings.json` and `hooks/` ([hooks/AGENTS.md](../../../hooks/AGENTS.md)); change the mechanism there, not only this wording. Claude Code and Codex guard Git commands and check credential content and generated paths on native edits. Codex covers `apply_patch`. Cursor runs only the Git guards. Use the documented generators for generated files.
 
 ## Never commit secrets
 

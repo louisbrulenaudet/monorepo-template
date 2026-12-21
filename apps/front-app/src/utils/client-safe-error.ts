@@ -10,10 +10,7 @@ const GENERIC_MESSAGE =
 const REQUEST_FAILED_MESSAGE =
   "The request failed. Try again, or quote the request id if it keeps happening.";
 
-/**
- * Client-facing copy only - never echo raw Error.message (may contain internal
- * or sensitive wording from upstreams).
- */
+// Upstream error messages can contain sensitive data.
 export function getClientSafeErrorDetails(
   error: unknown,
 ): ClientSafeErrorDetails {

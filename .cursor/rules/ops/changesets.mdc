@@ -45,7 +45,7 @@ A changeset is the release note for one user-visible change. Its readers operate
 - **Body** (optional): at most three short paragraphs of what a consumer must know - operator action, changed defaults, migration. A breaking change says what changed, who is affected, and how to migrate, with a before/after snippet.
 - No headings (enforced): the body renders inside a list item, so use a **bold** lead-in. One line per paragraph ([markdown-style.mdc](../quality/markdown-style.mdc)).
 - Never file inventories, internal symbol lists, the PR's story, or "this PR". Never user or tenant identifiers, customer names, Sentry event ids, internal URLs, or secrets: changelogs are published ([guardrails.mdc](../core/guardrails.mdc)).
-- `#123` links the issue. Never write `pr:`, `commit:`, or `author:` lines: `@changesets/changelog-github` reads them as attribution overrides.
+- `#123` links the issue. Keep attribution out of the summary. GitHub attribution overrides now live under `_` in the frontmatter. Leave them to release tooling.
 - Reread it as an operator skimming the release notes: do they learn what changed for them?
 
 ## Files

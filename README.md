@@ -62,10 +62,11 @@ A Worker's name prefix states its role (`worker-api`, `worker-*`, `queue-*`, `we
 .
 ├── apps/            # Deployable Workers and SPAs
 ├── packages/        # Shared @repo/* libraries and config presets
-├── hooks/           # Agent hook scripts for Cursor and Claude Code
+├── hooks/           # Shared agent hooks
 ├── .changeset/      # Pending release notes
 ├── .agents/         # Agent skills (source of truth)
 ├── .claude/         # Claude Code rules, agents, settings
+├── .codex/          # Codex permissions, command rules, agents and hooks
 ├── .cursor/         # Cursor mirror of the same rules and agents
 └── .github/         # CI, release, CD, and Preview workflows
 ```
@@ -96,7 +97,7 @@ pnpm run login:turbo      # optional - turbo login && turbo link, for the Turbo 
 pnpm prepare   # Vite+ pre-commit hook
 ```
 
-Each app's Cloudflare config is a typed `cloudflare.config.ts`, run by the `cf` CLI (beta). `pnpm types` generates the `Env` types of every app with a `types` script (`worker-api` today) into its gitignored `.cloudflare/types/index.d.ts`; `pnpm check-types` runs it first, and `cf dev` / `cf build` refresh it. Run it once after install so the editor sees `Env`, and again after editing a `cloudflare.config.ts`.
+Each app's Cloudflare config is a typed `cloudflare.config.ts`, run by the `cf` CLI. `pnpm types` generates the `Env` types of every app with a `types` script (`worker-api` today) into its gitignored `.cloudflare/types/index.d.ts`; `pnpm check-types` runs it first, and `cf dev` / `cf build` refresh it. Run it once after install so the editor sees `Env`, and again after editing a `cloudflare.config.ts`.
 
 No env file is needed for a first run. A Worker app takes local secrets from a gitignored `.env` or the shell, never a `.dev.vars`: `SENTRY_DSN=<dsn>` in `apps/worker-api/.env`, or `SENTRY_DSN=<dsn> pnpm dev`, turns on the gateway's Sentry, which stays off when unset. Frontend overrides go in `apps/front-app/.env`, copied from `.env.example`. Every `.env*` file there holds public `VITE_*` values only, and the agent sandbox, which cannot read them, runs the app with `SKIP_ENV_FILES=1` so the Cloudflare Vite plugin skips them instead of aborting.
 
@@ -108,6 +109,13 @@ No env file is needed for a first run. A Worker app takes local secrets from a g
 4. **Shift+Alt+D** reveals the Vite DevTools dock. Its Rolldown panel stays empty until the analyze build has run: `VITE_API_BASE_URL=http://localhost:8700 pnpm --filter=front-app run analyze`.
 
 Work on one app with `pnpm turbo run dev --filter=worker-api`. `pnpm run` lists every root script; `pnpm run check` is the seconds-long static check and `pnpm run ci` the full local PR gate. Every PR also gets a non-blocking **Code quality** comment listing the unused code (Knip) and duplicated code (jscpd) it adds or resolves; `pnpm knip` and `pnpm jscpd` show the whole repo locally.
+
+### Fast feedback on a shared machine
+
+- Run one test with `pnpm --filter=front-app exec vitest run tests/utils/fetch-api.test.ts`. The SPA runs up to two Vitest workers to leave memory for the editor and local servers. Use `--maxWorkers=1` for a smaller footprint.
+- Run `pnpm turbo run check-types test --filter=front-app` to verify one workspace. Use `--concurrency=2` to limit parallel tasks across workspaces. Keep the full CI check before delivery.
+- Run `pnpm lint:agent` for compact diagnostics or `pnpm lint:check` for interactive output. Run both from the repository root.
+- [VS Code workspace settings](.vscode/settings.json) set indentation and line endings. Let Oxfmt sort imports and Tailwind classes (including `cx()`). Disable other import sorters on save. To fix a single file, run `pnpm exec oxlint --fix <file>` then `pnpm exec oxfmt --write <file>` from the root.
 
 ### Git hooks
 
@@ -175,7 +183,9 @@ To ship by hand: `pnpm turbo run deploy --filter=<app> --force` (or `pnpm run de
 
 ## Agent tooling
 
-[AGENTS.md](AGENTS.md) is the entry point for coding agents - Cursor reads it directly, Claude Code through [CLAUDE.md](CLAUDE.md). Every app, package, and `hooks/` carries its own `AGENTS.md` and `CLAUDE.md` pair, and path-scoped rules are mirrored under `.claude/rules/` and `.cursor/rules/`.
+[AGENTS.md](AGENTS.md) is the entry point for coding agents - Codex and Cursor read it directly, Claude Code through [CLAUDE.md](CLAUDE.md). Every app, package, and `hooks/` carries its own `AGENTS.md` and `CLAUDE.md` pair, and path-scoped rules are mirrored under `.claude/rules/` and `.cursor/rules/`.
+
+**Codex** uses the Claude rule files directly through local hooks. Follow [activation and verification](hooks/README.md#local-codex) before your first task. The project keeps edits local, reviews permission requests automatically and limits parallel research or review to two subagents.
 
 > [!IMPORTANT]
 > **Start Claude Code from the repository root.** `.claude/settings.json` - permission denies, hooks, sandbox - [loads only from the directory a session starts in](https://code.claude.com/docs/en/large-codebases), so a session started in `apps/worker-api/` reads every instruction file but runs without the enforcement layer. For package-scoped work, start at the root and filter: `pnpm turbo run <task> --filter=<package>`.

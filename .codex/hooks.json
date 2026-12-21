@@ -1,5 +1,51 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex/run.mjs\"",
+            "timeout": 10,
+            "additionalContextLimit": 12000
+          }
+        ]
+      },
+      {
+        "matcher": "^(startup|clear|resume|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && sh hooks/session/session-context.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex/run.mjs\"",
+            "timeout": 10,
+            "additionalContextLimit": 12000
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex/run.mjs\"",
+            "timeout": 10,
+            "additionalContextLimit": 12000
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "^Bash$",
@@ -15,6 +61,39 @@
             "command": "sh \"$(git rev-parse --show-toplevel)/hooks/git/guard-destructive-git.sh\"",
             "timeout": 10,
             "statusMessage": "Checking git command for destructive operations"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex/run.mjs\" || exit 2",
+            "timeout": 10,
+            "additionalContextLimit": 12000
+          }
+        ],
+        "matcher": "^(Bash|apply_patch)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex/run.mjs\"",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex/run.mjs\"",
+            "timeout": 3
           }
         ]
       }

@@ -1,0 +1,50 @@
+prefix_rule(
+    pattern = ["git", ["commit", "push", "reset", "clean", "rebase"]],
+    decision = "prompt",
+    justification = "Require an explicit user request for commits, pushes and destructive Git operations.",
+    match = ["git push origin HEAD", "git commit -m example"],
+    not_match = ["git status", "git diff"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", ["preview:deploy", "preview:delete", "deploy", "upload", "publish"]],
+    decision = "forbidden",
+    justification = "The release pipeline owns publication.",
+)
+
+prefix_rule(
+    pattern = ["pnpm", "run", ["preview:deploy", "preview:delete", "deploy", "upload", "publish"]],
+    decision = "forbidden",
+    justification = "The release pipeline owns publication.",
+    not_match = ["pnpm run ci:agent", "pnpm run deploy:check"],
+)
+
+prefix_rule(
+    pattern = ["cf", ["deploy", "previews", "auth"]],
+    decision = "forbidden",
+    justification = "Keep Cloudflare account changes outside local agent sessions.",
+)
+
+prefix_rule(
+    pattern = ["cf", "workers", "secrets"],
+    decision = "forbidden",
+    justification = "Only an operator may manage deployed secrets.",
+)
+
+prefix_rule(
+    pattern = ["pnpm", "exec", "cf", "workers", "secrets"],
+    decision = "forbidden",
+    justification = "Only an operator may manage deployed secrets.",
+)
+
+prefix_rule(
+    pattern = ["pnpm", "turbo", "run", ["deploy", "upload"]],
+    decision = "forbidden",
+    justification = "The release pipeline owns publication.",
+)
+
+prefix_rule(
+    pattern = ["git", "-C", ".", ["commit", "push"]],
+    decision = "prompt",
+    justification = "Require an explicit user request.",
+)

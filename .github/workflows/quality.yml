@@ -87,12 +87,12 @@ jobs:
           - name: jscpd new duplication
             id: jscpd-new
             continue-on-error: true
-            run: pnpm exec jscpd . --baseline-from-ref "$BASE_SHA" --reporters json --output "$QUALITY_DIR/jscpd-new"
+            run: pnpm exec jscpd . --baseline-from-ref "$BASE_SHA" --new-only --reporters json --output "$QUALITY_DIR/jscpd-new"
 
           - name: jscpd resolved duplication
             id: jscpd-resolved
             continue-on-error: true
-            run: pnpm exec jscpd "$BASE_DIR" --config .jscpd.json --baseline-from-ref "$GITHUB_SHA" --reporters json --output "$QUALITY_DIR/jscpd-resolved"
+            run: pnpm exec jscpd "$BASE_DIR" --config .jscpd.json --baseline-from-ref "$GITHUB_SHA" --new-only --reporters json --output "$QUALITY_DIR/jscpd-resolved"
 
       - name: Build the report
         id: report

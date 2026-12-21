@@ -1,7 +1,7 @@
 {
   "name": "ts-native-lsp",
-  "description": "TypeScript 7 native language server (tsc --lsp) from the workspace's own typescript package",
-  "version": "1.0.0",
+  "description": "TypeScript 7 native language server (tsc --lsp) from the workspace's typescript7 alias",
+  "version": "1.0.1",
   "author": {
     "name": "monorepo-template"
   },
@@ -9,7 +9,7 @@
     "typescript": {
       "command": "node",
       "args": [
-        "${CLAUDE_PROJECT_DIR}/node_modules/typescript/bin/tsc",
+        "${CLAUDE_PROJECT_DIR}/node_modules/typescript7/bin/tsc",
         "--lsp",
         "--stdio"
       ],

@@ -56,11 +56,11 @@ Never duplicate a shared package version as a registry range in an app - use `wo
 
 ## Catalogs (Shared Tool Versions)
 
-Shared versions live in the **default catalog** in `pnpm-workspace.yaml` (read it for the entries) with `catalogMode: prefer`: `pnpm add` prefers a listed catalog entry, and a one-off installs as a literal range that fails `pnpm deps:check`. `catalogPrune: true` drops an entry once no manifest references it.
+Shared versions live in the **default catalog** in `pnpm-workspace.yaml` (read it for the entries) with `catalogMode: prefer`: `pnpm add` prefers a listed catalog entry, and a one-off installs as a literal range that fails `pnpm deps:check`. After removing a dependency, run `pnpm exec knip --include catalog` and remove orphaned entries. Keep the flat catalog until Syncpack and the release check both understand `catalog.entries`.
 
-`cf` and `@cloudflare/vite-plugin` are exact beta pins: cf accepts only plugin versions `>=2.0.0-0 <3`, and each numbered plugin beta can change behavior. Bump the two deliberately and together, and re-check both pins after `pnpm run update` (`pnpm update --recursive --latest`).
+Keep exact pins for `cf` and `@cloudflare/vite-plugin`. Validate them together after `pnpm run update`.
 
-`@hono/cli` is an exact `1.0.0-rc.*` pin: its npm `latest` tag is still `0.1.x`, so `pnpm run update` never advances it. Move it with `pnpm update @hono/cli@next` or by editing the catalog entry, and switch to a caret range once `1.0.0` ships.
+Check the `oxc-transform-react` peer range of the installed `@vitejs/plugin-react` after updating. Keep the highest compatible version.
 
 Reference in any `package.json`:
 
@@ -141,7 +141,7 @@ Configured in `pnpm-workspace.yaml`:
 |---------|---------|
 | `strictDepBuilds: true` | Block lifecycle scripts unless explicitly allowed |
 | `permissions` | Per-package capabilities: `build` allows (`true`) or denies (`false`) install scripts, `skills` links the agent skills a direct dependency ships. Replaces `allowBuilds`, which pnpm still reads |
-| `skills.dirs` | `.agents/skills` only: pnpm links each granted skill there as `pnpm-<package>-<skill>` (gitignored by the nested `.gitignore`). Never add `.claude/skills`: the agent sandbox denies writes there and every agent-run install fails with `ERR_PNPM_AGENT_SKILL_LINK` |
+| `skills.dirs` | Leave the defaults. pnpm 12.30 links approved skills in both `.agents/skills` and `.claude/skills`. Only a global config can select individual directories. |
 | `trustPolicy: no-downgrade` | Reject installs that would downgrade package trust/provenance |
 | `blockExoticSubdeps: true` | Block exotic (non-registry) transitive dependencies |
 | `minimumReleaseAgeStrict: true` | Makes pnpm's default 24-hour cooldown (`minimumReleaseAge` unset) strict: an install that needs a version younger than 24 hours fails instead of taking it |
@@ -155,7 +155,7 @@ When `pnpm install` fails on a blocked build script:
 
 Do **not** disable `strictDepBuilds` to silence failures.
 
-When `pnpm permissions` lists a direct dependency awaiting `skills`, grant it with `skills: true` only after reading what it ships, then run `pnpm install`. Claude Code reads `.claude/skills`, so each granted skill also needs a committed symlink `.claude/skills/<name>` → `../../.agents/skills/pnpm-<package>-<skill>`, created by a human (the sandbox denies it to agents). A skill vendored through `skills-lock.json` for the same package is then removed.
+Review each new dependency skill before granting `skills: true`. Run `pnpm install` and check both generated `.gitignore` files. Never commit generated links into the virtual store.
 
 ## Hoisting Policy
 

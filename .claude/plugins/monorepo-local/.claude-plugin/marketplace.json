@@ -8,7 +8,7 @@
     {
       "name": "ts-native-lsp",
       "source": "./ts-native-lsp",
-      "description": "TypeScript 7 native language server (tsc --lsp) from the workspace's own typescript package"
+      "description": "TypeScript 7 native language server (tsc --lsp) from the workspace's typescript7 alias"
     }
   ]
 }

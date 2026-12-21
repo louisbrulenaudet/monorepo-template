@@ -54,6 +54,7 @@ gapless
 geolocation
 getsentry
 github
+globstars
 GOCACHE
 grayscale
 gsub

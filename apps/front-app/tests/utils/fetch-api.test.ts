@@ -1,5 +1,5 @@
 import { CorsExposedHeader } from "@repo/enums-common";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as z from "zod/mini";
 import { fetchJsonWithSchema, ResponseSchemaError } from "#/utils/fetch-api";
 import { stubFetchJson } from "../helpers/fetch-stub";
@@ -37,6 +37,24 @@ describe("fetchJsonWithSchema", () => {
       requestId,
       cause: expect.any(z.core.$ZodError),
     });
+  });
+
+  it("stops an unread error stream even if cancellation fails", async () => {
+    const cancel = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValue(new Error("disconnected"));
+    const response = new Response(new ReadableStream({ cancel }), {
+      status: 503,
+    });
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(response));
+
+    await expect(
+      fetchJsonWithSchema(SAMPLE_URL, SampleSchema),
+    ).rejects.toMatchObject({
+      name: "FetchApiError",
+      status: 503,
+    });
+    expect(cancel).toHaveBeenCalledOnce();
   });
 
   it("throws FetchApiError with the gateway request id when the response is not ok", async () => {

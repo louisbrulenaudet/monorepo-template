@@ -17,6 +17,7 @@
     ]
   },
   "sortTailwindcss": {
+    "functions": ["cx"],
     "stylesheet": "apps/front-app/src/index.css"
   },
   "ignorePatterns": [

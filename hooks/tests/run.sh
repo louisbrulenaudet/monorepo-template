@@ -117,12 +117,17 @@ expect 0 $C "$(write_payload src/a.ts 'export const x = 1;')" 'ordinary source'
 
 G=security/guard-generated-files.sh
 expect 2 $G "$(write_payload apps/worker-api/.cloudflare/types/index.d.ts 'x')" 'cf generated types'
-expect 2 $G "$(write_payload apps/front-app/.cloudflare/output/v0/workers/default/assets/index.html 'x')" 'cf Build Output'
+expect 2 $G "$(write_payload apps/front-app/.cloudflare/output/v1/workers/default/assets/index.html 'x')" 'cf Build Output'
 expect 2 $G "$(write_payload apps/front-app/src/routeTree.gen.ts 'x')" 'router tree output'
 expect 2 $G "$(write_payload apps/worker-api/CHANGELOG.md 'x')" 'changesets changelog'
 expect 2 $G "$(write_payload pnpm-lock.yaml 'x')" 'lockfile'
 expect 2 $G "$(write_payload apps/front-app/dist/index.js 'x')" 'build output'
 expect 0 $G "$(write_payload apps/worker-api/src/index.ts 'x')" 'ordinary source'
+expect 0 $G '{"tool_input":{"file_paths":["a b.ts","dir/*.ts"]}}' 'literal patch paths'
+expect 2 $G '{"tool_input":{"file_paths":["safe.ts","dir/BUILD/out.js"]}}' 'generated file last'
+expect 2 $G '{"tool_input":{"file_paths":["safe.ts",null]}}' 'invalid path in batch'
+expect 2 $G '{"tool_input":{"file_paths":[]}}' 'empty patch batch'
+expect 2 $G '{"tool_input":{"file_paths":["unsafe\nname"]}}' 'path delimiter'
 
 # Explicit template: macOS mktemp ignores TMPDIR otherwise. An empty SCRATCH
 # would point every case below at the real checkout.
@@ -131,6 +136,10 @@ SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/hooks-test.XXXXXX") && [ -d "$SCRATCH" ] ||
   exit 1
 }
 trap 'rm -rf "$SCRATCH"' EXIT
+
+# The Node suite owns a separate temporary repository and never reads the shell fixtures.
+node --test "$HOOKS/tests/codex.mjs" &
+codex_pid=$!
 
 # expect_in <exit> <script> <project dir> <payload> <label>: stdout must stay silent.
 expect_in() {
@@ -258,6 +267,16 @@ for md in "$ROOT"/.claude/rules/*/*.md; do
     fail "rule twin drift: .claude/rules/$rel vs .cursor/rules/${rel%.md}.mdc"
   fi
 done
+
+runs=$((runs + 1))
+jq -e '
+  (.hooks | keys) == ["PreToolUse","SessionEnd","SessionStart","Stop","SubagentStart","UserPromptSubmit"] and
+  ([.hooks.PreToolUse[] | select(.matcher | contains("Bash")) | .hooks[].command] | length == 3) and
+  (.hooks.SessionStart[0] | .matcher == null and .hooks[0].additionalContextLimit == 12000) and
+  (.hooks.PreToolUse[] | select(.matcher | contains("apply_patch")) | .hooks[0].command | contains("hooks/codex/run.mjs"))
+' "$ROOT/.codex/hooks.json" >/dev/null || fail "Codex event wiring"
+runs=$((runs + 1))
+wait "$codex_pid" || fail "Codex hooks"
 
 printf '%s checks, %s failed\n' "$runs" "$fails"
 [ "$fails" -eq 0 ]

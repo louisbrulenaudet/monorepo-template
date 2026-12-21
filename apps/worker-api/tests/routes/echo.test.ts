@@ -4,8 +4,6 @@ import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import app from "../../src/index";
 
-void app;
-
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -55,6 +53,26 @@ describe("POST /api/v1/echo", () => {
       requestId,
     });
     expect(EchoResponseSchema.parse(body)).toEqual(body);
+  });
+
+  it("rejects valid JSON one byte over the 3 MiB body limit", async () => {
+    const request = echoRequest({ message: "hello" });
+    const body = (await request.text()).padStart(3 * 1024 * 1024 + 1);
+    const response = await exports.default.fetch(
+      new Request(request.url, {
+        method: "POST",
+        headers: request.headers,
+        body,
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    const requestId = response.headers.get("X-Request-Id");
+    expect(requestId).toMatch(UUID_V4);
+    expect(await response.json()).toEqual({
+      error: "Request body too large",
+      requestId,
+    });
   });
 
   it("upper-cases the message when ?uppercase=true", async () => {
@@ -128,6 +146,13 @@ describe("POST /api/v1/echo", () => {
     );
 
     expect(response.status).toBe(404);
+  });
+
+  it("does not advertise POST via a production GET", async () => {
+    const response = await app.request("/api/v1/echo", {}, productionEnv);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.has("Allow")).toBe(false);
   });
 
   it("still serves health in production", async () => {

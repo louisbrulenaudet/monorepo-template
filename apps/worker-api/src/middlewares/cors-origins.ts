@@ -40,14 +40,13 @@ export function isAllowedCorsOrigin(
   );
 }
 
-export type CorsOriginResolution =
+type CorsOriginResolution =
   | { ok: true; origins: string[] | null }
   | {
       ok: false;
       reason: "missing_allowlist" | "invalid_wildcard" | "wildcard_not_allowed";
     };
 
-/** Resolve the browser-origin allowlist for CORS and CSRF. */
 export function resolveCorsOrigins(
   environment: string,
   corsOrigins: string | undefined,

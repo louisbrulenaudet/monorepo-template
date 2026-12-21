@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 #
-# Claude Code only (Cursor has no before-file-edit event); stdout stays silent.
+# Claude Code and Codex (Cursor has no before-file-edit event); stdout stays silent.
 # Scope and rationale: hooks/AGENTS.md, "Content guard".
 
 HOOK_LIB="${0%/*}/../lib"
@@ -20,13 +20,12 @@ FILE=$(field '.tool_input.file_path')
 # Each entry: <label>|<extended regex>. Lengths are chosen so that obvious
 # placeholders (AKIA..., sk-ant-xxx) do not match.
 scan() {
-  # `-e` is required, not stylistic: the private-key pattern begins with `-`,
-  # which grep would otherwise parse as an option bundle. Without it grep errors
-  # out, the `|| true` swallows the failure, and the scan silently passes.
-  # Only line NUMBERS leave this function - never the matching text.
-  sc_lines=$(printf '%s\n' "$CONTENT" | grep -nE -e "$2" 2>/dev/null | cut -d: -f1 | tr '\n' ' ' || true)
-  if [ -n "$sc_lines" ]; then
+  # grep returns 1 for a clean scan. Other failures must deny the write.
+  if sc_matches=$(printf '%s\n' "$CONTENT" | grep -nE -e "$2" 2>/dev/null); then
+    sc_lines=$(printf '%s\n' "$sc_matches" | cut -d: -f1 | tr '\n' ' ')
     emit_deny "Blocked: this write appears to contain a live credential ($1) at line(s): ${sc_lines% }. File: $FILE. Never commit secrets - see .claude/rules/core/guardrails.md. Put the real value outside the repo - a Worker secret (bindings.secret() in cloudflare.config.ts, set with --secrets-file or cf workers secrets update) or the shell environment for local runs (a gitignored Worker .env; never .dev.vars) - and reference it through the environment; keep only a placeholder in tracked source."
+  elif [ "$?" -ne 1 ]; then
+    emit_fault "credential scan failed"
   fi
 }
 

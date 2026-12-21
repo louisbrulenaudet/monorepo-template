@@ -115,8 +115,7 @@ export function initSentry(): RootOptions | undefined {
   };
 }
 
-// Loaded after first render: ~23 KB gzip that 99% of sessions never use. The
-// pageload span still starts at the navigation time origin.
+// Keep tracing out of the initial bundle while retaining the navigation start time.
 export async function startSentryTracing(router: AnyRouter): Promise<void> {
   if (!import.meta.env.VITE_SENTRY_DSN) {
     return;

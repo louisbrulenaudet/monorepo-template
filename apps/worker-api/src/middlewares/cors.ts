@@ -1,20 +1,28 @@
+import type { Context } from "hono";
 import {
   CORS_ALLOWED_HEADERS,
   CORS_ALLOWED_HTTP_METHODS,
   CORS_EXPOSED_HEADERS,
 } from "@repo/enums-common";
 import { cors } from "hono/cors";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../app-env";
 import { isAllowedCorsOrigin, resolveCorsOrigins } from "./cors-origins";
 
-const CORS_ALLOW_HEADERS: string[] = [...CORS_ALLOWED_HEADERS];
-const CORS_ALLOW_METHODS: string[] = [...CORS_ALLOWED_HTTP_METHODS];
-const CORS_EXPOSE_HEADERS: string[] = [...CORS_EXPOSED_HEADERS];
+const options = {
+  allowHeaders: [...CORS_ALLOWED_HEADERS],
+  allowMethods: [...CORS_ALLOWED_HTTP_METHODS],
+  exposeHeaders: [...CORS_EXPOSED_HEADERS],
+  maxAge: 600,
+};
+const permissive = cors({ ...options, origin: "*" });
+const restricted = cors({
+  ...options,
+  origin: (_, c: Context<AppEnv>) => c.get("allowedOrigin"),
+});
 
-/** Env-dependent CORS: build hono/cors from c.env per request. */
-export const corsMiddleware = createMiddleware<AppEnv>(
+export const corsMiddleware = defineMiddleware<AppEnv>(
   async function envCors(c, next) {
     const resolution = resolveCorsOrigins(
       c.env.ENVIRONMENT,
@@ -24,18 +32,16 @@ export const corsMiddleware = createMiddleware<AppEnv>(
       throw new HTTPException(503, { message: "Service Unavailable" });
     }
 
-    const allowedOrigins = resolution.origins;
-    return cors({
-      // Permissive `*` only when resolveCorsOrigins allowed null (non-strict envs).
-      origin:
-        allowedOrigins === null
-          ? "*"
-          : (origin) =>
-              isAllowedCorsOrigin(origin, allowedOrigins) ? origin : null,
-      allowHeaders: CORS_ALLOW_HEADERS,
-      allowMethods: CORS_ALLOW_METHODS,
-      exposeHeaders: CORS_EXPOSE_HEADERS,
-      maxAge: 600,
-    })(c, next);
+    const origin = c.req.header("Origin");
+    if (
+      origin !== undefined &&
+      (resolution.origins === null ||
+        isAllowedCorsOrigin(origin, resolution.origins))
+    ) {
+      c.set("allowedOrigin", origin);
+    }
+    return resolution.origins === null
+      ? permissive(c, next)
+      : restricted(c, next);
   },
 );

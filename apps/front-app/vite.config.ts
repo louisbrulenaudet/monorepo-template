@@ -162,7 +162,7 @@ export default defineConfig(({ command, mode }) => {
     sentryVitePlugin({
       telemetry: false,
       release: { name: "", inject: false },
-      sourcemaps: { disable: "disable-upload" },
+      sourcemaps: { upload: false },
     }),
   );
 
@@ -181,9 +181,7 @@ export default defineConfig(({ command, mode }) => {
     plugins,
     devtools: { apply: "serve", embeddedVisibility: "passive", mcp: false },
     envDir,
-    css: {
-      devSourcemap: true,
-    },
+    dev: { sourcemap: { css: true } },
 
     define: {
       __SENTRY_DEBUG__: false,

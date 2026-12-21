@@ -62,6 +62,11 @@ export async function fetchJsonWithSchema<T>(
 
   const requestId = res.headers.get(CorsExposedHeader.X_REQUEST_ID);
   if (!res.ok) {
+    try {
+      await res.body?.cancel();
+    } catch {
+      // A transport failure during cleanup must not mask the HTTP status.
+    }
     throw new FetchApiError(res.status, res.statusText, requestId);
   }
 

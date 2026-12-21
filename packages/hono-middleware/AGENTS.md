@@ -32,8 +32,8 @@ packages/hono-middleware/
 ## Adding a middleware
 
 1. It must be needed by a second Hono app, or be security configuration that must not drift (rule `quality/simplicity`: promote on the second consumer).
-2. One file `src/<name>.ts`, kebab-case; pass a **named function expression** to `createMiddleware` so `hono routes --verbose` names it.
-3. Type it on the narrowest Env it reads (`createMiddleware<{ Variables: RequestIdVariables }>`), or take the app as `Hono<HonoEnv<Bindings>>` when it needs one.
+2. One file `src/<name>.ts`, kebab-case; pass a **named function expression** to `defineMiddleware` so `hono routes --verbose` names it.
+3. Type it on the narrowest Env it reads (`defineMiddleware<{ Variables: RequestIdVariables }>`), or take the app as `Hono<HonoEnv<Bindings>>` when it needs one.
 4. Named-export it from `src/index.ts` and register it in each consumer's `index.ts`; update the order in rule `backend/hono-gateway` (both trees).
 
 ## Tests

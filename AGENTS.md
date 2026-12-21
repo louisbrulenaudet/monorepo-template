@@ -51,7 +51,7 @@ A worktree is a fresh checkout: run `pnpm install --frozen-lockfile --prefer-off
 
 ## cf CLI
 
-Cloudflare tooling is the `cf` CLI (beta) over each app's typed `cloudflare.config.ts`, run through the package scripts or `pnpm --filter=<app> exec cf …`, never a global install. The root `wrangler` devDependency stays only for `wrangler tail` and `wrangler preview secret put`; a single deployed secret goes up with `cf workers secrets update`. Find a command with `pnpm exec cf cli search "<task>"` - keep the query anonymous, the action and resource type only, never names, IDs, domains, or tokens - then read `<command> --help` (`cf schema <command words>` for the API request shape) and try it with `--dry-run` before running it. Results are JSON on stdout, messages and errors on stderr. In a non-interactive session a destructive command without `--force` exits 1; `--force` can also be an API parameter, so read `--help` before passing it. Never run `cf dev`, `cf build`, `cf deploy`, or `cf init` in a directory without `cloudflare.config.ts`: autoconfiguration rewrites the project. Agents never run `cf auth login`. Modes, bindings, Build Output, and the Local Explorer: skill `cf`.
+Cloudflare tooling is the `cf` CLI over each app's typed `cloudflare.config.ts`, run through the package scripts or `pnpm --filter=<app> exec cf …`, never a global install. The root `wrangler` devDependency stays only for `wrangler tail` and `wrangler preview secret put`; a single deployed secret goes up with `cf workers secrets update`. Find a command with `pnpm exec cf cli search "<task>"` - keep the query anonymous, the action and resource type only, never names, IDs, domains, or tokens - then read `<command> --help` (`cf schema <command words>` for the API request shape) and try it with `--dry-run` before running it. Results are JSON on stdout, messages and errors on stderr. In a non-interactive session a destructive command without `--force` exits 1; `--force` can also be an API parameter, so read `--help` before passing it. Never run `cf dev`, `cf build`, `cf deploy`, or `cf init` in a directory without `cloudflare.config.ts`: autoconfiguration rewrites the project. Agents never run `cf auth login`. Modes, bindings, Build Output, and the Local Explorer: skill `cf`.
 
 ## Root Scripts (pnpm)
 
@@ -108,15 +108,19 @@ Run dev servers through the harness's background-task mechanism (never a bare `&
 
 ## Agent tooling
 
-Dual-tree layout, sync policy, hooks, skills, MCP: `.agents/skills/monorepo-agent-setup/SKILL.md` (human-only skill: Read it); hook scripts: [hooks/AGENTS.md](hooks/AGENTS.md). Every `apps/*`, `packages/*`, and `hooks/` directory has an `AGENTS.md` + `CLAUDE.md` pair - give new packages the same. `turbo query` and remote-cache provisioning: rule `core/turborepo`. An agent that does not load `.claude/rules` (Codex, OpenCode-style tools) reads the always-on rules first: `.claude/rules/core/guardrails.md` and `quality/{comments,simplicity,reporting}.md`.
+For configuration changes read `.agents/skills/monorepo-agent-setup/SKILL.md` and [hooks/AGENTS.md](hooks/AGENTS.md). Give new workspaces an `AGENTS.md` and `CLAUDE.md` pair. Keep the review skills human-invoked.
 
-**Subagents**: `explorer`, `planner`, and `docs-researcher` are read-only by `tools`; `verifier`, `bundle-analyzer`, and `reviewer` (launched by `/review`) keep Bash and are read-only by prompt only. They load this file and the always-on rules at start, and path-scoped rules when they Read a matching file. Use `explorer` / `planner` instead of the built-in `Explore` / `Plan`, which skip root `CLAUDE.md`, this file, and the always-on rules (they load nested guides and path-scoped rules only on file access); if you use a built-in anyway, restate the binding constraints in the prompt. The human-only `/review` and `/review-stack` commands are described in [README.md](README.md).
+**Codex** uses `.codex/hooks.json` to load the Claude rules and workspace guides. If hooks are unavailable or context is incomplete, read `.claude/rules/core/guardrails.md` and `.claude/rules/quality/{comments,simplicity,reporting}.md` first, then the target workspace guide and rules whose `paths` match. Read deferred instructions before editing. Inspect files first and use `apply_patch` for manual edits. Reassess a paused patch against the new instructions. Never commit, push, publish or perform destructive operations without an explicit user request. Production actions and previews remain operator-only.
+
+For independent work that benefits from parallelism, delegate exploration to `explorer` or official source checks to `docs-researcher`. For risky changes ask `reviewer` for a separate review. Use at most two at once. Only the main thread edits, verifies findings and runs the delivery gate. These roles inherit permissions and follow read-only instructions.
+
+In Claude Code use `explorer` or `planner` instead of built-in `Explore` or `Plan`, which skip the root guides and permanent rules. The two custom agents and `docs-researcher` are read-only by tools. `verifier`, `bundle-analyzer` and `reviewer` retain Bash and follow read-only instructions.
 
 - **Main thread**: iterative work, phases sharing context, a small targeted change, latency-sensitive work.
 - **Plan mode**: an uncertain approach or a multi-file change; skip it when the diff fits one sentence.
 - **Skill**: a reusable procedure in the current context (`/review`, `/git-commit`).
 - **Subagent**: output you will never re-read, a tool restriction the main thread cannot express, or a reviewer who is not the author. Never for a trivial or strictly sequential step, or one sharing mutable state with the main thread.
-- **`tools` is the only real least-privilege gate.** Parent `acceptEdits` overrides a subagent's `permissionMode`; omit `Edit`/`Write`/`Bash` for read-only agents.
+- In Claude Code parent `acceptEdits` overrides a subagent’s `permissionMode`. Omit `Edit`/`Write`/`Bash` for read-only agents.
 - **Agents never write scratch files into the working tree.** Findings come back in the reply.
 
 ## Enforced Boundaries

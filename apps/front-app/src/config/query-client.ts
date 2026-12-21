@@ -11,9 +11,7 @@ import { FetchApiError } from "#/utils/fetch-api";
 export function createQueryClient(
   reportError: (error: unknown) => void,
 ): QueryClient {
-  // An HTTP error response is worker-api's to report (its 5xx already reach
-  // Sentry, and 4xx are expected). A copy that also reaches an error boundary is
-  // dropped by Sentry, which skips an error object it has already captured.
+  // The gateway already reports 5xx responses to Sentry. We expect 4xx responses.
   const reportUnexpectedError = (error: unknown): void => {
     if (error instanceof FetchApiError || error instanceof CancelledError) {
       return;

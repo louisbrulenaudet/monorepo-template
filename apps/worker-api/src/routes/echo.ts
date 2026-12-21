@@ -8,8 +8,7 @@ const echo = new Hono<AppEnv>();
 
 echo.post(
   "/",
-  // Query before json: the allocation-free query check gates the body read, so
-  // a bad query parameter cannot force a full bodyLimit-sized parse first.
+  // Reject invalid parameters before decoding the JSON body.
   validator("query", EchoQuerySchema),
   validator("json", EchoRequestSchema),
   (c) => {

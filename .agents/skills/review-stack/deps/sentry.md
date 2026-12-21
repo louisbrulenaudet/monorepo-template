@@ -2,7 +2,7 @@
 id: sentry
 summary: SDK init in front-app and worker-api, sampling, data scrubbing, releases, source maps
 families: [observability]
-packages: [@sentry/react, @sentry/cloudflare, @sentry/hono, @sentry/vite-plugin, @sentry/cli]
+packages: [@sentry/react, @sentry/cloudflare, @sentry/hono, @sentry/vite-plugin, sentry, @sentry/cli]
 paths: [apps/front-*/src/config/sentry*.ts, apps/front-*/src/config/instrument.ts, apps/front-*/src/main.tsx, apps/front-*/vite.config.ts, apps/front-*/turbo.json, apps/worker-api/src/index.ts, apps/*/cloudflare.config.ts, apps/*/vitest.config.*, apps/*/package.json, .github/workflows/cd.yml, .github/workflows/preview.yml, .claude/rules/backend/hono-gateway.md, .claude/rules/ops/release.md]
 ---
 
@@ -13,8 +13,8 @@ Sentry error tracking and tracing across `front-app` (`@sentry/react`) and `work
 ## Ground truth
 
 - **Stale-knowledge risk**: the JavaScript SDK ships majors often and renames options between them (`dataCollection`, tracing integrations, Cloudflare/Hono wrappers are recent).
-- **Collector**: "Sentry JavaScript SDK" at the installed major - `init` options (`dataCollection`, `tracesSampler`/`tracesSampleRate`, `tracePropagationTargets`, `beforeBreadcrumb`/`beforeSend`), React 19 root error hooks (`reactErrorHandler`), `tanstackRouterBrowserTracingIntegration`, lazy `addIntegration`; `@sentry/cloudflare` + `@sentry/hono` middleware; `@sentry/vite-plugin` debug IDs; `sentry-cli` releases and `sourcemaps upload`.
-- **Web fallback**: `docs.sentry.io` (JavaScript platforms: React, Cloudflare, Hono; sampling; data scrubbing; source maps), `github.com/getsentry/sentry-javascript` (`CHANGELOG.md`, `MIGRATION.md`).
+- **Collector**: "Sentry JavaScript SDK" at the installed major - `init` options (`dataCollection`, `tracesSampler`/`tracesSampleRate`, `tracePropagationTargets`, `beforeBreadcrumb`/`beforeSend`), React 19 root error hooks (`reactErrorHandler`), `tanstackRouterBrowserTracingIntegration`, lazy `addIntegration`; `@sentry/cloudflare` + `@sentry/hono` middleware; `@sentry/vite-plugin` debug IDs; `sentry` releases and `sourcemap upload`.
+- **Web fallback**: `cli.sentry.dev` (current CLI and migration), `docs.sentry.io` (JavaScript platforms: React, Cloudflare, Hono; sampling; data scrubbing; source maps), `github.com/getsentry/sentry-javascript` (`CHANGELOG.md`, `MIGRATION.md`).
 - **Version currency**: the `@sentry/*` catalog entries in [pnpm-workspace.yaml](../../../../pnpm-workspace.yaml); `@sentry/hono` peers on the exact same `@sentry/cloudflare` version, so the three SDK packages move together - check that pins agree.
 
 ## Scope
@@ -27,7 +27,7 @@ Sentry error tracking and tracing across `front-app` (`@sentry/react`) and `work
 
 ## Probe
 
-Read the scope end-to-end; trace one SPA error and one Worker exception from throw to `captureException`, and one trace from SPA navigation to the continued Worker span. Never run `sentry:sourcemaps` or any `sentry-cli` command that talks to Sentry.
+Read the scope end-to-end; trace one SPA error and one Worker exception from throw to `captureException`, and one trace from SPA navigation to the continued Worker span. Never run `sentry:sourcemaps` or any `sentry` command that talks to Sentry.
 
 ## Axes
 
@@ -35,9 +35,9 @@ Read the scope end-to-end; trace one SPA error and one Worker exception from thr
 - **Sensitive data**: `dataCollection` denies user info, cookies, headers, bodies, and query params on both sides; breadcrumbs drop console text and strip URL search/hash; `stackFrameVariables` off on the Worker; `setTag` carries only the opaque request id; nothing identifying a user or tenant in tags, contexts, transaction names, or route params (parameterized route names, not raw paths).
 - **Sampling & tracing**: SPA and Worker agree on full-tracing environments and the production rate; the Worker continues the SPA's sampling decision; `tracePropagationTargets` limited to the API origin and matching the CORS allowed headers (`sentry-trace`, `baggage`); router tracing integration current for the installed TanStack Router.
 - **Bundle cost**: SDK dropped from the build when `VITE_SENTRY_DSN` is unset; tracing lazy-loaded after first render; `__SENTRY_DEBUG__` stripped; `sentry-vendor` chunk split still matches the installed SDK's module layout.
-- **Releases & source maps**: release name `<app>@<semver>` identical in SDK init and `sentry-cli`; debug IDs in both chunk and hidden source map; source maps uploaded, never served publicly; the upload runs between Workers upload and promote and cannot block a release.
+- **Releases & source maps**: release name `<app>@<semver>` identical in SDK init and `sentry`; debug IDs in both chunk and hidden source map; source maps uploaded, never served publicly; the upload runs between Workers upload and promote and cannot block a release.
 - **Secrets & config**: `SENTRY_DSN` a Worker secret (`bindings.secret()`, never a text binding in a deployed mode), `VITE_SENTRY_DSN` public by design and in turbo env inputs; `SENTRY_AUTH_TOKEN` only in CD secrets; CSP `connect-src` covers the DSN origin.
-- **Version currency**: `@sentry/react`, `@sentry/cloudflare`, `@sentry/hono` on one exact version; `@sentry/vite-plugin` and `@sentry/cli` compatible with it; options deprecated or renamed in the installed major.
+- **Version currency**: `@sentry/react`, `@sentry/cloudflare`, `@sentry/hono` on one exact version; `@sentry/vite-plugin` and `sentry` compatible with it; options deprecated or renamed in the installed major.
 - **Agent loop**: where Sentry lives and why is findable from `apps/front-app/AGENTS.md` and the `hono-gateway` rule; tests run with Sentry off and no network.
 
 ## Critical when
