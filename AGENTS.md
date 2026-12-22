@@ -108,6 +108,8 @@ Run dev servers through the harness's background-task mechanism (never a bare `&
 
 ## Agent tooling
 
+Use the official `openaiDeveloperDocs` and `cloudflare-docs` MCP servers for Codex and Cloudflare questions. Send generic queries only. Keep repository content and credentials local.
+
 For configuration changes read `.agents/skills/monorepo-agent-setup/SKILL.md` and [hooks/AGENTS.md](hooks/AGENTS.md). Give new workspaces an `AGENTS.md` and `CLAUDE.md` pair. Keep the review skills human-invoked.
 
 **Codex** uses `.codex/hooks.json` to load the Claude rules and workspace guides. If hooks are unavailable or context is incomplete, read `.claude/rules/core/guardrails.md` and `.claude/rules/quality/{comments,simplicity,reporting}.md` first, then the target workspace guide and rules whose `paths` match. Read deferred instructions before editing. Inspect files first and use `apply_patch` for manual edits. Reassess a paused patch against the new instructions. Never commit, push, publish or perform destructive operations without an explicit user request. Production actions and previews remain operator-only.

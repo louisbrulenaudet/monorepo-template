@@ -37,6 +37,10 @@ SKIP_ENV_FILES = "1"
 NO_UPDATE_NOTIFIER = "1"
 TURBO_TELEMETRY_DISABLED = "1"
 TURBO_UI = "false"
+TURBO_CACHE_DIR = ".turbo/cache"
+TURBO_CONFIG_DIR_PATH = ".cache/turbo-config"
+TURBO_CACHE = "local:rw"
+NODE_COMPILE_CACHE = ".cache/node-compile"
 WRANGLER_SEND_METRICS = "false"
 REACT_DOCTOR_NO_TELEMETRY = "1"
 NODE_USE_ENV_PROXY = "1"
@@ -47,3 +51,6 @@ GIT_CONFIG_VALUE_0 = "false"
 [mcp_servers.cloudflare-docs]
 url = "https://docs.mcp.cloudflare.com/mcp"
 enabled_tools = ["search_cloudflare_documentation"]
+
+[mcp_servers.openaiDeveloperDocs]
+url = "https://developers.openai.com/mcp"

@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
 import { lstatSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
+import { execWithInput } from "./exec.mjs";
 
 export const root = resolve(import.meta.dirname, "../..");
 
@@ -93,11 +93,10 @@ function releaseCommand(program, args) {
  * @param {string} cwd
  * @param {string} command
  */
-export function shellPaths(cwd, command) {
-  const parsed = spawnSync("sh", ["-c", parse], {
+export async function shellPaths(cwd, command) {
+  const parsed = await execWithInput("sh", ["-c", parse], {
     cwd: root,
     input: command,
-    encoding: "utf8",
   });
   if (parsed.status !== 0) {
     throw new Error("shell parser failed");
@@ -160,12 +159,15 @@ export function promptPaths(cwd, prompt) {
  * @param {string} script
  * @param {{ content: string } | { file_paths: string[] }} input
  */
-function guard(script, input) {
-  const result = spawnSync("sh", [resolve(root, "hooks/security", script)], {
-    cwd: root,
-    input: JSON.stringify({ tool_input: input }),
-    stdio: ["pipe", "ignore", "ignore"],
-  });
+async function guard(script, input) {
+  const result = await execWithInput(
+    "sh",
+    [resolve(root, "hooks/security", script)],
+    {
+      cwd: root,
+      input: JSON.stringify({ tool_input: input }),
+    },
+  );
   if (result.status !== 0) {
     throw new Error(script);
   }
@@ -175,7 +177,7 @@ function guard(script, input) {
  * @param {string} cwd
  * @param {string} command
  */
-export function checkPatch(cwd, command) {
+export async function checkPatch(cwd, command) {
   const lines = command.trim().split(/\r?\n/u);
   if (lines.shift() !== "*** Begin Patch" || lines.pop() !== "*** End Patch") {
     throw new Error("invalid patch");
@@ -222,9 +224,10 @@ export function checkPatch(cwd, command) {
     throw new Error("missing patch targets");
   }
   const targets = [...paths];
-  guard("guard-generated-files.sh", { file_paths: targets });
-  if (added.length) {
-    guard("guard-secret-content.sh", { content: added.join("\n") });
-  }
+  await Promise.all([
+    guard("guard-generated-files.sh", { file_paths: targets }),
+    added.length &&
+      guard("guard-secret-content.sh", { content: added.join("\n") }),
+  ]);
   return targets;
 }

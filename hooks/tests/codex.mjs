@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
 import {
   appendFileSync,
@@ -17,6 +17,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { execWithInput } from "../codex/exec.mjs";
 
 import { root } from "../codex/paths.mjs";
 import { inventory, inject } from "../codex/rules.mjs";
@@ -45,6 +47,19 @@ cpSync(join(root, worker, "AGENTS.md"), join(repo, worker, "AGENTS.md"));
 writeFileSync(join(repo, worker, route), "");
 symlinkSync(scratch, join(repo, "outside"));
 const runner = join(repo, "hooks/codex/run.mjs");
+// Context tests share one module. Concurrency and the stop gate need real processes.
+const previousTmp = process.env.TMPDIR;
+process.env.TMPDIR = scratch;
+after(() => {
+  if (previousTmp === undefined) {
+    delete process.env.TMPDIR;
+  } else {
+    process.env.TMPDIR = previousTmp;
+  }
+});
+const fixture = /** @type {typeof import("../codex/events.mjs")} */ (
+  await import(pathToFileURL(join(repo, "hooks/codex/events.mjs")).href)
+);
 const base = { cwd: repo, session_id: "one", transcript_path: "main" };
 const start = { hook_event_name: "SessionStart", source: "startup" };
 const bash = {
@@ -55,17 +70,21 @@ const bash = {
 
 /** @param {object} event */
 function hook(event) {
-  return spawnSync(process.execPath, [runner], {
+  return fixture.handleEvent(JSON.stringify({ ...base, ...event }));
+}
+
+/** @param {object} event */
+function cli(event) {
+  return execWithInput(process.execPath, [runner], {
     cwd: repo,
     env,
     input: JSON.stringify({ ...base, ...event }),
-    encoding: "utf8",
   });
 }
 
 /** @param {object} event */
-function ok(event) {
-  const { status, stdout, stderr } = hook(event);
+async function ok(event, invoke = hook) {
+  const { status, stdout, stderr } = await invoke(event);
   assert.equal(status, 0, stderr);
   assert.doesNotMatch(stdout, /systemMessage/u);
   return stdout;
@@ -82,6 +101,9 @@ function patch(body) {
 
 void test("all rule headers match concrete examples, including hidden directories", () => {
   const rules = inventory();
+  /** @type {Map<string,string>} */
+  const initial = new Map();
+  inject([], initial, "startup");
   assert.equal(rules.filter((rule) => !rule.paths.length).length, 4);
   assert.ok(rules.length >= 34);
   for (const rule of rules) {
@@ -92,9 +114,7 @@ void test("all rule headers match concrete examples, including hidden directorie
         .replaceAll("**/", "")
         .replaceAll("**", "file.ts")
         .replaceAll("*", "sample");
-      /** @type {Map<string,string>} */
-      const state = new Map();
-      inject([], state, "startup");
+      const state = new Map(initial);
       const text = inject([file], state, "");
       assert.ok(text.includes(rule.id), `${file} must select ${rule.id}`);
     }
@@ -105,44 +125,51 @@ void test("all rule headers match concrete examples, including hidden directorie
   );
 });
 
-void test("lifecycle restores active instructions, invalidates edits and isolates transcripts", () => {
-  assert.match(ok(start), /guardrails\.md/u);
-  assert.match(ok(bash), /hono-gateway\.md/u);
-  assert.equal(ok(bash), "");
+void test("lifecycle restores active instructions, invalidates edits and isolates transcripts", async () => {
+  assert.match(await ok(start), /guardrails\.md/u);
+  assert.match(await ok(bash), /hono-gateway\.md/u);
+  assert.equal(await ok(bash), "");
   assert.match(
-    ok({ ...bash, transcript_path: "child" }),
+    await ok({ ...bash, transcript_path: "child" }),
     /worker-api\/AGENTS.md/u,
   );
   assert.match(
-    ok({ hook_event_name: "SubagentStart", agent_id: "child" }),
+    await ok({ hook_event_name: "SubagentStart", agent_id: "child" }),
     /simplicity\.md/u,
   );
-  assert.equal(ok(bash), "");
+  assert.equal(await ok(bash), "");
   appendFileSync(
     join(repo, ".claude/rules/backend/hono-gateway.md"),
     "\nChanged rule\n",
   );
   assert.match(
-    ok({
+    await ok({
       ...bash,
       cwd: join(repo, worker),
       tool_input: { command: `head -n 1 '${route}'` },
     }),
     /Changed rule/u,
   );
-  for (const source of ["compact", "compact", "resume"]) {
-    const restored = ok({ ...start, source });
+  /** @param {string} source */
+  async function restore(source) {
+    const restored = await ok({ ...start, source });
     assert.match(restored, /guardrails\.md/u);
     assert.match(restored, /Changed rule/u);
     assert.ok(Buffer.byteLength(restored) <= 35000);
-    ok(bash);
-    assert.equal(ok(bash), "");
+    await ok(bash);
+    assert.equal(await ok(bash), "");
   }
-  for (const source of ["fork", "clear"]) {
-    assert.doesNotMatch(ok({ ...start, source }), /hono-gateway/u);
-    assert.match(ok(bash), /hono-gateway/u);
+  await restore("compact");
+  await restore("compact");
+  await restore("resume");
+  /** @param {string} source */
+  async function resetSession(source) {
+    assert.doesNotMatch(await ok({ ...start, source }), /hono-gateway/u);
+    assert.match(await ok(bash), /hono-gateway/u);
   }
-  ok({ hook_event_name: "SessionEnd" });
+  await resetSession("fork");
+  await resetSession("clear");
+  await ok({ hook_event_name: "SessionEnd" });
   assert.equal(
     readdirSync(scratch).filter((n) => n.startsWith("codex-rules-")).length,
     0,
@@ -172,10 +199,10 @@ void test("only whole documents fit the budget and overflow remains eligible", (
   assert.ok([...state.values()].includes(""));
 });
 
-void test("prompt anticipates paths, first direct edit requires reassessment", () => {
-  ok(start);
+void test("prompt anticipates paths, first direct edit requires reassessment", async () => {
+  await ok(start);
   assert.match(
-    ok({
+    await ok({
       hook_event_name: "UserPromptSubmit",
       prompt: "Inspect @apps/front-app/src/routes/a.tsx",
       permission_mode: "plan",
@@ -185,43 +212,47 @@ void test("prompt anticipates paths, first direct edit requires reassessment", (
   const event = patch(
     "*** Update File: apps/worker-api/src/routes/old.ts\n*** Move to: apps/worker-api/src/routes/new.ts\n@@\n-old\n+new\n*** Delete File: old.ts\n*** Add File: other.ts\n+test",
   );
-  const reply = ok(event);
+  const reply = await ok(event);
   assert.match(reply, /"permissionDecision":"deny"/u);
   assert.match(reply, /hono-gateway\.md/u);
-  assert.equal(ok(event), "");
+  assert.equal(await ok(event), "");
 });
 
-void test("guard every path and additions only, without leaking content", () => {
-  ok(start);
+void test("guard every path and additions only, without leaking content", async () => {
+  await ok(start);
   const token = "ghp_" + "x".repeat(38);
-  for (const body of [
-    "*** Add File: normal.ts\n+" + token,
-    "*** Delete File: CHANGELOG.md",
-    "*** Delete File: PNPM-LOCK.YAML",
-    "*** Add File: cert.pem",
-    "*** Add File: a/.ENV",
-    "*** Add File: secrets.json",
-    "*** Update File: a.ts\n*** Move to: build/file.ts",
-    "*** Delete File: ../file",
-    "*** Add File: outside/file.ts",
-    "*** Add File: apps/foo/.env",
-    "*** Add File: demo\n+ok\n*** Update File: x/routeTree.gen.ts",
-    "garbage",
-  ]) {
-    const result = hook(patch(body));
-    assert.equal(result.status, 2);
-    assert.ok(!(result.stdout + result.stderr).includes(token));
-  }
+  const leak = await cli(patch("*** Add File: normal.ts\n+" + token));
+  assert.equal(leak.status, 2);
+  assert.ok(!(leak.stdout + leak.stderr).includes(token));
+  await Promise.all(
+    [
+      "*** Delete File: CHANGELOG.md",
+      "*** Delete File: PNPM-LOCK.YAML",
+      "*** Add File: cert.pem",
+      "*** Add File: a/.ENV",
+      "*** Add File: secrets.json",
+      "*** Update File: a.ts\n*** Move to: build/file.ts",
+      "*** Delete File: ../file",
+      "*** Add File: outside/file.ts",
+      "*** Add File: apps/foo/.env",
+      "*** Add File: demo\n+ok\n*** Update File: x/routeTree.gen.ts",
+      "*** Add File: demo\n+ok\n*** Update File: x/.cloudflare/types/index.d.ts",
+      "garbage",
+    ].map(async (body) => {
+      const result = await hook(patch(body));
+      assert.equal(result.status, 2);
+    }),
+  );
   assert.equal(
-    hook({ ...bash, tool_name: "apply_patch", tool_input: {} }).status,
+    (await cli({ ...bash, tool_name: "apply_patch", tool_input: {} })).status,
     2,
   );
   assert.equal(
-    ok(patch("*** Update File: normal.ts\n@@\n-" + token + "\n+removed")),
+    await ok(patch("*** Update File: normal.ts\n@@\n-" + token + "\n+removed")),
     "",
   );
   assert.equal(
-    ok({
+    await ok({
       ...bash,
       tool_input: { command: "echo $(touch unsafe) && cat outside/nope" },
     }),
@@ -230,30 +261,30 @@ void test("guard every path and additions only, without leaking content", () => 
   assert.ok(!readdirSync(repo).includes("unsafe"));
 });
 
-void test("compaction without a transcript restores the latest turn", () => {
+void test("compaction without a transcript restores the latest turn", async () => {
   const event = {
     ...bash,
     transcript_path: null,
     session_id: "anonymous",
     turn_id: "unique",
   };
-  ok({
+  await ok({
     ...start,
     transcript_path: null,
     session_id: "anonymous",
     turn_id: "unique",
   });
-  assert.match(ok(event), /hono-gateway/u);
-  const reply = ok({
+  assert.match(await ok(event), /hono-gateway/u);
+  const reply = await ok({
     ...start,
     session_id: "anonymous",
     source: "compact",
     transcript_path: null,
   });
   assert.match(reply, /hono-gateway/u);
-  assert.match(ok({ ...event, turn_id: "next" }), /worker-api/u);
+  assert.match(await ok({ ...event, turn_id: "next" }), /worker-api/u);
   // The first read can defer scoped rules past the 32 KiB context budget.
-  ok({ ...event, turn_id: "next" });
+  await ok({ ...event, turn_id: "next" });
   const folder =
     "codex-rules-" +
     hash("sha256", realpathSync(repo) + "\0" + event.session_id);
@@ -267,7 +298,7 @@ void test("compaction without a transcript restores the latest turn", () => {
     );
     const version = db.prepare("PRAGMA data_version");
     const before = version.get();
-    assert.equal(ok({ ...event, turn_id: "next" }), "");
+    assert.equal(await ok({ ...event, turn_id: "next" }), "");
     assert.deepEqual(version.get(), before);
   } finally {
     db.close();
@@ -275,28 +306,12 @@ void test("compaction without a transcript restores the latest turn", () => {
 });
 
 void test("simultaneous events deliver new rules once", async () => {
-  ok({ ...start, session_id: "parallel" });
-  const input = JSON.stringify({ ...base, ...bash, session_id: "parallel" });
-  const calls = Array.from(
-    { length: 5 },
-    () =>
-      new Promise((resolve, reject) => {
-        const child = execFile(
-          process.execPath,
-          [runner],
-          { cwd: repo, env },
-          (error, stdout) => {
-            if (error) {
-              reject(new Error(error.message));
-            } else {
-              resolve(stdout);
-            }
-          },
-        );
-        child.stdin?.end(input);
-      }),
+  await ok({ ...start, session_id: "parallel" });
+  const replies = await Promise.all(
+    Array.from({ length: 5 }, () =>
+      ok({ ...bash, session_id: "parallel" }, cli),
+    ),
   );
-  const replies = await Promise.all(calls);
   assert.equal(
     replies.filter(
       (result) =>
@@ -307,8 +322,8 @@ void test("simultaneous events deliver new rules once", async () => {
   assert.equal(replies.filter((result) => result !== "").length, 1);
 });
 
-void test("skip unchanged turns, plan mode and retries with a fake failing pnpm", () => {
-  execFileSync("git", ["init", "-q"], { cwd: repo });
+void test("skip unchanged turns, plan mode and retries with a fake failing pnpm", async () => {
+  execFileSync("git", ["init", "-q"], { cwd: repo, stdio: "ignore" });
   mkdirSync(join(repo, "node_modules/.bin"), { recursive: true });
   writeFileSync(join(repo, "node_modules/.bin/turbo"), "", { mode: 0o700 });
   const counter = join(scratch, "calls");
@@ -318,39 +333,46 @@ void test("skip unchanged turns, plan mode and retries with a fake failing pnpm"
     { mode: 0o700 },
   );
   const stop = { hook_event_name: "Stop" };
-  ok({ hook_event_name: "UserPromptSubmit", prompt: "inspect" });
-  assert.equal(ok(stop), "");
+  await ok({ hook_event_name: "UserPromptSubmit", prompt: "inspect" }, cli);
+  assert.equal(await ok(stop, cli), "");
   appendFileSync(join(repo, worker, route), "edit");
-  assert.equal(ok({ ...stop, permission_mode: "plan" }), "");
-  assert.match(ok(stop), /"decision":"block"/u);
-  assert.equal(ok(stop), "");
+  assert.equal(await ok({ ...stop, permission_mode: "plan" }, cli), "");
+  assert.match(await ok(stop, cli), /"decision":"block"/u);
+  assert.equal(await ok(stop, cli), "");
   appendFileSync(join(repo, worker, route), "retry");
-  assert.equal(ok({ ...stop, stop_hook_active: true }), "");
+  assert.equal(await ok({ ...stop, stop_hook_active: true }, cli), "");
   writeFileSync(
     join(scratch, "git"),
     '#!/bin/sh\nif [ "$1" = ls-files ]; then echo unmerged; fi\n',
     { mode: 0o700 },
   );
-  assert.equal(ok(stop), "");
+  assert.equal(await ok(stop, cli), "");
   assert.equal(readFileSync(counter, "utf8"), "xxx");
 });
 
-void test("block release forms without executing any commands", () => {
-  for (const command of [
-    "pnpm --filter=worker-api exec cf deploy",
-    "pnpm exec cf workers secrets update",
-    "pnpm turbo run deploy",
-    "pnpm --filter worker-api run upload",
-    "pnpm changeset version",
-  ]) {
-    assert.equal(hook({ ...bash, tool_input: { command } }).status, 2);
-  }
-  for (const command of [
-    "pnpm run ci:agent",
-    "pnpm turbo run deploy:check",
-    "pnpm --filter=worker-api exec cf deploy --dry-run",
-    "echo 'pnpm exec cf workers secrets update'",
-  ]) {
-    assert.equal(ok({ ...bash, tool_input: { command } }), "");
-  }
+void test("block release forms without executing any commands", async () => {
+  await Promise.all(
+    [
+      "pnpm --filter=worker-api exec cf deploy",
+      "pnpm exec cf workers secrets update",
+      "pnpm turbo run deploy",
+      "pnpm --filter worker-api run upload",
+      "pnpm changeset version",
+    ].map(async (command) => {
+      assert.equal(
+        (await hook({ ...bash, tool_input: { command } })).status,
+        2,
+      );
+    }),
+  );
+  await Promise.all(
+    [
+      "pnpm run ci:agent",
+      "pnpm turbo run deploy:check",
+      "pnpm --filter=worker-api exec cf deploy --dry-run",
+      "echo 'pnpm exec cf workers secrets update'",
+    ].map(async (command) => {
+      assert.equal(await ok({ ...bash, tool_input: { command } }), "");
+    }),
+  );
 });

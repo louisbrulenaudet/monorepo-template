@@ -1,0 +1,5 @@
+version = 1
+name = "monorepo-template"
+
+[setup]
+script = "pnpm install --frozen-lockfile --prefer-offline"

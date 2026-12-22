@@ -144,6 +144,9 @@ catalogs:
     oxlint-tsgolint:
       specifier: ^7.1.2000
       version: 7.1.2000
+    playwright:
+      specifier: 1.67.0-alpha-2026-12-17
+      version: 1.67.0-alpha-2026-12-17
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -382,6 +385,9 @@ importers:
       oxc-transform-react:
         specifier: 'catalog:'
         version: 0.156.0
+      playwright:
+        specifier: 'catalog:'
+        version: 1.67.0-alpha-2026-12-17
       rollup-plugin-visualizer:
         specifier: 'catalog:'
         version: 7.3.0(rolldown@1.5.1)

@@ -57,7 +57,9 @@ These settings target local Codex on macOS and Linux. Checked against Codex CLI 
 
 ### Activate and verify
 
-1. Use Node 26, the pinned pnpm and `jq`. In each new worktree run `pnpm install --frozen-lockfile --prefer-offline` before Turbo. Use the same command as the desktop [local environment setup script](https://learn.chatgpt.com/docs/environments/local-environment). Keep credentials out of `.worktreeinclude`.
+Codex keeps Node and Turbo caches in the checkout. Turbo uses local storage and a separate configuration directory so a linked developer account does not trigger Vercel requests.
+
+1. Use Node 26, the pinned pnpm and `jq`. Select the [local environment](../.codex/environments/environment.toml) in Codex desktop for worktree setup. For manual worktrees run `pnpm install --frozen-lockfile --prefer-offline` before Turbo. Keep credentials out of `.worktreeinclude`.
 2. Open the repository as a trusted project. Review the commands and the scripts behind them in `/hooks` or **Settings → Hooks**. Approve only the definitions you reviewed. Repeat after definition changes. Linked worktrees can take hook definitions from the main checkout. If the count is zero, check that checkout's `.codex/hooks.json` first.
 3. Start a fresh session. Ask Codex to read `apps/worker-api/src/routes/health.ts` and identify applicable instructions. Run `/compact` and check the active guide again. Use `pnpm hooks:test` to test injection without trusting hooks.
 

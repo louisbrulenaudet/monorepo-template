@@ -22,7 +22,7 @@ paths:
 
 - Keep `reportDiagnostics`: without it, a component the compiler skips loses memoization silently instead of printing a Vite warning, and rule `frontend/react` forbids manual memo.
 
-- `cloudflare({ types: { generate: false } })`: the assets-only SPA reads no `env`. Worker settings (name, assets, observability per mode) live in `cloudflare.config.ts`.
+- Keep `inspectorPort: 0` to avoid scanning network interfaces in restricted environments. Keep `types.generate` off because the assets-only SPA reads no `env`. Worker settings live in `cloudflare.config.ts`.
 - Pin `@cloudflare/vite-plugin` and `cf` exactly in the catalog. Check both app builds and deploy dry runs together when either changes.
 - No config-identity workaround plugin: plugin 2.0 no longer replaces `server.config` (1.x's copy made the injected DevTools script 500).
 
