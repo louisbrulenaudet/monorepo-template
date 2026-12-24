@@ -33,8 +33,8 @@ Paths in `.cursor/hooks.json` and `.claude/settings.json` are **relative to the 
 
 ## Codex
 
-- `codex/run.mjs` handles the local event contract. Keep stdout empty or JSON. Scope SQLite state to a private per-session directory and transact updates across processes. Never persist raw prompts, commands, patches or transcripts.
-- `codex/paths.mjs` uses `pc_segments` and `pc_argv` without evaluating shell input. Send all normalized patch targets together to the generated-file guard, including both sides of moves. Scan only added content for credentials. A failed patch guard exits 2.
+- `codex/run.mjs` handles CLI input and output for `codex/events.mjs`. Keep stdout empty or JSON. Scope SQLite state to a private per-session directory and transact updates across processes. Never persist raw prompts, commands, patches or transcripts.
+- `codex/paths.mjs` uses `pc_segments` and `pc_argv` without evaluating shell input. Send all normalized patch targets together to the generated-file guard, including both sides of moves. Scan only added content for credentials in parallel with the path check. A failed patch guard exits 2.
 - `codex/rules.mjs` reads the Claude rule tree and workspace guides. Keep the 32 KiB cap and retain overflow for future access. Rehydrate at `SessionStart` with source `compact`. `PostCompact` cannot inject instructions.
 - Add regression cases to `tests/codex.mjs`. Run checks with temporary repositories and a fake pnpm. The real stop gate runs only on a changed diff and keeps no Codex diagnostic log.
 

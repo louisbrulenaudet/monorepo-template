@@ -16,6 +16,7 @@
       ],
       "project": [
         "**/*.{css,js,cjs,mjs,jsx,ts,cts,mts,tsx}!",
+        "!tests/browser.mjs!",
         "!tests/helpers/**!",
         "!vitest.setup.ts!",
       ],

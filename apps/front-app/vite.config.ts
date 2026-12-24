@@ -152,7 +152,7 @@ export default defineConfig(({ command, mode }) => {
     }),
     react({ compiler: { reportDiagnostics: true } }),
     tailwindcss(),
-    cloudflare({ types: { generate: false } }),
+    cloudflare({ inspectorPort: 0, types: { generate: false } }),
     generatedBuildArtifactsPlugin(mode),
   ];
 

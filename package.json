@@ -63,6 +63,7 @@
     "audit": "pnpm audit --audit-level=high",
     "boundaries": "turbo boundaries",
     "browser": "playwright-cli",
+    "browser:check": "SKIP_ENV_FILES=1 VITE_API_BASE_URL=http://127.0.0.1:4174 VITE_SENTRY_DSN= turbo run build --filter=front-app --output-logs=errors-only && pnpm --filter=front-app run browser:check",
     "build": "turbo run build --continue=dependencies-successful",
     "changeset": "changeset",
     "check": "pnpm run types && turbo run //#lint:check //#format:check //#deps:check //#deps:format:check //#hooks:test --continue=dependencies-successful",

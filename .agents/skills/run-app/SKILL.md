@@ -9,6 +9,8 @@ Run everything from the repository root. The smoke script discovers apps from `a
 
 ## Local loop
 
+For an isolated SPA check, run `pnpm run browser:check`. Chromium tests both widths and the retry button against a local health fixture. Use `pnpm run browser:check --serve` for a manual Lighthouse audit on port 4174. Use the full loop below for the real gateway and CORS.
+
 1. Start each dev server as its own **background** Bash task (never a bare `&`). Both scripts are `cf dev`, which runs Vite:
    - `pnpm --filter=worker-api dev` - ready when Vite prints `Local:   http://localhost:8700/`
    - `pnpm --filter=front-app dev` - ready when Vite prints `Local:   http://localhost:5174/`

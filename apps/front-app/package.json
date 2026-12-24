@@ -39,6 +39,7 @@
     "cf": "catalog:",
     "happy-dom": "catalog:",
     "oxc-transform-react": "catalog:",
+    "playwright": "catalog:",
     "rollup-plugin-visualizer": "catalog:",
     "sentry": "catalog:",
     "tailwindcss": "catalog:",
@@ -78,6 +79,7 @@
   "private": true,
   "scripts": {
     "analyze": "ANALYZE=true vite build",
+    "browser:check": "node tests/browser.mjs",
     "build": "cf build",
     "check-types": "pnpm run routes:check && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tests/tsconfig.json",
     "deploy": "cf deploy --prebuilt --mode production",

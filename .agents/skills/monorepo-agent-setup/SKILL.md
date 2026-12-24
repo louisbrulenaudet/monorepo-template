@@ -30,7 +30,7 @@ See [`hooks/AGENTS.md`](../../../hooks/AGENTS.md) for hook authoring.
 
 ## Codex
 
-- `.codex/config.toml` holds the workspace permission profile, auto-review, shell environment, subagent limit and public Cloudflare documentation MCP. Keep personal MCP paths and model selection in the user profile.
+- `.codex/config.toml` holds the workspace permission profile, auto-review, shell environment, subagent limit and public Cloudflare and OpenAI documentation servers. Keep personal MCP paths and model selection in the user profile.
 - `.codex/hooks.json` wires shared guards and `hooks/codex/`. Read [activation and verification](../../../hooks/README.md#local-codex) for worktree behavior, compaction and limits. The Claude rule tree is the source. Keep `.codex/rules/` for command policies.
 - `.codex/agents/` contains focused explorer, documentation and review roles. Reuse shared skills and preserve `allow_implicit_invocation: false` where present.
 

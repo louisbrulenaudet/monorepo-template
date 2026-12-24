@@ -183,6 +183,10 @@ To ship by hand: `pnpm turbo run deploy --filter=<app> --force` (or `pnpm run de
 
 ## Agent tooling
 
+Run `pnpm run browser:check` to test the built SPA in Chromium at 390 and 1440 pixels. Install the browser once if needed with `pnpm --filter=front-app exec playwright install --only-shell chromium`. Screenshots go to `apps/front-app/playwright-report/`.
+
+For Lighthouse in Chrome DevTools, run `pnpm run browser:check --serve` and open `http://127.0.0.1:4174/`. Stop the server with Ctrl+C. Both commands build with a local API origin and simulate the health response. Rebuild with the target environment before deployment. See the [run-app guide](.agents/skills/run-app/SKILL.md) for live gateway checks.
+
 [AGENTS.md](AGENTS.md) is the entry point for coding agents - Codex and Cursor read it directly, Claude Code through [CLAUDE.md](CLAUDE.md). Every app, package, and `hooks/` carries its own `AGENTS.md` and `CLAUDE.md` pair, and path-scoped rules are mirrored under `.claude/rules/` and `.cursor/rules/`.
 
 **Codex** uses the Claude rule files directly through local hooks. Follow [activation and verification](hooks/README.md#local-codex) before your first task. The project keeps edits local, reviews permission requests automatically and limits parallel research or review to two subagents.
