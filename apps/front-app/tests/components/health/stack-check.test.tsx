@@ -3,7 +3,8 @@ import { CorsExposedHeader } from "@repo/enums-common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { DetachedWindowAPI } from "happy-dom";
+import { afterEach, describe, expect, it } from "vitest";
 import { StackCheck } from "#/components/health/StackCheck";
 import { stubFetchJson } from "../../helpers/fetch-stub";
 
@@ -26,6 +27,13 @@ function renderStackCheck() {
 }
 
 describe("StackCheck", () => {
+  afterEach(async () => {
+    // Happy DOM keeps the AbortSignal.timeout timer alive after the stubbed fetch settles.
+    if ("happyDOM" in window && window.happyDOM instanceof DetachedWindowAPI) {
+      await window.happyDOM.abort();
+    }
+  });
+
   it("shows the status chip, version, and request id of a healthy probe", async () => {
     stubFetchJson(
       { status: "ok", version: "1.2.3" },
