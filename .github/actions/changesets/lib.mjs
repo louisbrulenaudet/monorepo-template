@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { globSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -139,13 +139,8 @@ async function readWorkspaceAt(commit) {
 /** @returns {Map<string, Record<string, string>>} Package name → `dependencies` */
 function readPackageDependencies() {
   const dependencies = new Map();
-  for (const entry of readdirSync("packages", { withFileTypes: true })) {
-    if (!entry.isDirectory()) {
-      continue;
-    }
-    const manifest = JSON.parse(
-      readFileSync(path.join("packages", entry.name, "package.json"), "utf8"),
-    );
+  for (const file of globSync("packages/*/package.json")) {
+    const manifest = JSON.parse(readFileSync(file, "utf8"));
     dependencies.set(manifest.name, manifest.dependencies ?? {});
   }
   return dependencies;

@@ -76,6 +76,7 @@ Local env: `cp .env.example .env` (and `.env.production.example` to `.env.produc
 | `pnpm -w turbo run dev --filter=front-app` | `cf dev` (Vite) on port 5174 plus the gateway |
 | `pnpm -w turbo watch dev --filter=front-app` | Same as `dev`, but restarts when watched dependency inputs change (optional; JIT + Vite HMR usually enough) |
 | `pnpm -w turbo run test --filter=front-app` | Vitest Node, vitest run |
+| `pnpm --filter=front-app exec vitest run --since-last-run` | After a local test run, check edits against recorded imports. Run the full suite if selection is empty or uncertain. Use `--last-failed` only to retry known failures. Keep the final CI gate. |
 | `pnpm -w turbo run <upload\|deploy> --filter=front-app --force` | `cf workers versions create --prebuilt --mode production` (no traffic) / `cf deploy --prebuilt --mode production` (upload + 100%), each after `build` and `check-types`; `--force` skips cache reads, so it never ships a Build Output restored from the remote cache that PR runs can write. Promote or roll back with `cf workers deployments create` (root `README.md`, Releases and deploys) |
 | `pnpm -w turbo run check-types --filter=front-app` | Route generation + typecheck |
 | `pnpm -w react-doctor:changed` | React Doctor offline scan of the functions, elements, and files a change touches - run after React edits (deep workflow: skill `react-doctor`) |

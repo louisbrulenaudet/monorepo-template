@@ -145,6 +145,7 @@
     },
     "types": {
       "description": "Generate .cloudflare/types/index.d.ts from cloudflare.config.ts (cf workers types).",
+      "env": ["!VITE_*"],
       "inputs": ["cloudflare.config.ts"],
       "outputs": [".cloudflare/types/**"]
     },
