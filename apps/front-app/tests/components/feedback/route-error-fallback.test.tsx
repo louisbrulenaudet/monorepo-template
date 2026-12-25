@@ -2,7 +2,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ErrorBoundary } from "#/components/feedback/ErrorBoundary";
-import { rememberSentryEventId } from "#/config/sentry";
+import { rememberSentryEventId } from "#/config/sentry-event-ids";
 
 function reportToSentry(error: unknown, eventId: string): void {
   rememberSentryEventId(

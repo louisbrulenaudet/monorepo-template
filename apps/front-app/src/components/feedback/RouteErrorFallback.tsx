@@ -1,6 +1,9 @@
 import { type ReactNode, useSyncExternalStore } from "react";
 import { Button } from "#/components/ui/Button";
-import { sentryEventId, subscribeToSentryEventIds } from "#/config/sentry";
+import {
+  sentryEventId,
+  subscribeToSentryEventIds,
+} from "#/config/sentry-event-ids";
 import { getClientSafeErrorDetails } from "#/utils/client-safe-error";
 
 export type RouteErrorFallbackProps = Readonly<{
