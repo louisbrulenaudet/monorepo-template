@@ -4,12 +4,11 @@ import { AppEnvironment } from "@repo/enums-common";
 import {
   type Breadcrumb,
   captureException,
-  type ErrorEvent,
-  type EventHint,
   init,
   reactErrorHandler,
 } from "@sentry/react";
 import { apiBaseUrl, appEnvironment } from "#/config/env";
+import { rememberSentryEventId } from "#/config/sentry-event-ids";
 import { ResponseSchemaError } from "#/utils/fetch-api";
 import { version } from "../../package.json";
 
@@ -41,38 +40,6 @@ function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
     }
   }
   return breadcrumb;
-}
-
-const sentryEventIds = new WeakMap<object, string>();
-const sentryEventIdListeners = new Set<() => void>();
-
-/** @internal */
-export function rememberSentryEventId(
-  event: ErrorEvent,
-  hint: EventHint,
-): ErrorEvent {
-  const error = hint.originalException;
-  if (event.event_id && typeof error === "object" && error !== null) {
-    sentryEventIds.set(error, event.event_id);
-    for (const listener of sentryEventIdListeners) {
-      listener();
-    }
-  }
-  return event;
-}
-
-export function subscribeToSentryEventIds(listener: () => void): () => void {
-  sentryEventIdListeners.add(listener);
-  return () => {
-    sentryEventIdListeners.delete(listener);
-  };
-}
-
-export function sentryEventId(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null) {
-    return undefined;
-  }
-  return sentryEventIds.get(error);
 }
 
 // `undefined` keeps React's default console reporting when Sentry is off.
