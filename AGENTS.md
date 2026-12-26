@@ -59,10 +59,10 @@ Cloudflare tooling is the `cf` CLI over each app's typed `cloudflare.config.ts`,
 
 | Command | Description |
 |---------|-------------|
-| `pnpm run check` | Fastest tier: `types`, then lint, format, both syncpack checks, and the hook suite as parallel `//#` root tasks |
+| `pnpm run check` | Static checks run `types`, then lint, format, both syncpack checks, and the hook suite as parallel `//#` root tasks |
 | `pnpm run fix` | `types`, `deps:fix`, `deps:format`, `lint:fix`, then `format:fix` (format last) |
 | `pnpm run ci` | Full local PR gate: `pnpm run types`, `pnpm run boundaries`, one `turbo run --continue=dependencies-successful` of every check, `pnpm run audit`. Reports all failures in one pass |
-| `pnpm run ci:affected` | `ci` scoped with `--affected`, minus audit - mid-task only, never a substitute for `ci` |
+| `pnpm run ci:affected` | Broader mid-task check with boundaries, affected static checks, types, tests, builds and deploy dry runs. Skips the release check, React Doctor and audit |
 | `pnpm run ci:agent` | `ci` with `lint:agent`, `--output-logs=errors-only`, `--log-order=grouped` |
 | `pnpm run ci:sandbox` | `ci:agent` minus `deploy:check`: `cf deploy --dry-run` stats the Worker `.env`, which the agent sandbox denies (rule `ops/ci`). Ask the user to run `pnpm run ci` for that check |
 | `pnpm react-doctor` / `:changed` | Offline React Doctor scan of `front-*`; `:changed` after React edits (rule `frontend/react`) |
@@ -86,25 +86,28 @@ Release state machine, recovery, and rollback: rule `ops/release`; contributor w
 
 ### Scoping
 
-- Turbo filters (`--filter=<pkg>`, `--filter=...pkg...`, `--affected`) apply to `check-types`, `test`, `build`, `dev`, `deploy`, `upload`, `preview`, `types`. Prefer scoped turbo while iterating; `--affected` is for GitHub CI. Run package scripts from the root or with `pnpm -w` - a raw package script bypasses Turbo dependencies. Never combine `-w` with `--filter`: pnpm adds the root project to the selection and runs the command there too.
+- Use `--filter=<pkg>` for a known workspace and `--affected` for changes across workspaces. Run Turbo from the root or with `pnpm -w` to include task dependencies. Never combine pnpm's `-w` with its `--filter` because that selects the root project too.
 - **Lint, format, and syncpack are `//#` root tasks** - one whole-repo pass at repo-root CWD. Never `cd` into a package to lint; narrow with a path: `pnpm --filter=front-app run lint:check`. Why: rules `core/turborepo`, `quality/lint-config`.
 - **Lint contract:** iterate with `pnpm lint:fix`, finish with `pnpm lint:agent` and read only that output (`file:line:col: severity plugin(rule): message help:`); never parse the TTY-dependent `lint:check` output. On a fresh clone, run `pnpm types` before a bare `pnpm lint:fix` / `pnpm lint:agent`: type-aware lint reads the gitignored `.cloudflare/types`, which `check`, `fix`, and the `ci*` scripts generate first. Suppressions: `oxlint-disable*` only (rule `quality/code-style`). Type checking stays with tsc via `turbo run check-types`.
 - **Knip is a diagnostic, not a gate**: neither CI nor `pnpm run ci` runs it, and the PR `Code quality` comment lists what a change adds or resolves; never blanket-`ignore`; per-override rationale in rule `quality/knip`.
 
 ### Verifying a change (agents)
 
+Start with the narrowest relevant check. After a failure, rerun the failing task while fixing it. Keep Turbo cache reads enabled unless fresh execution matters. Run the full gate on the final diff.
+
 | Goal | Command |
 |------|---------|
-| One workspace's tests | `pnpm turbo run test --filter=<ws>` (a cache hit replays the log; `--force` re-executes) |
 | One test file | `pnpm --filter=<ws> exec vitest run tests/<path>.test.ts` |
+| One workspace's tests | `pnpm turbo run test --filter=<ws>` (add `check-types` before the filter to check both) |
+| Affected type checks and tests | `pnpm run verify:affected` (use an explicit workspace filter above if the expected task is absent) |
 | Fast static recheck | `pnpm run check` |
-| After editing a `cloudflare.config.ts` | `pnpm types`, then `pnpm check-types` |
-| Mid-task iteration | `pnpm run ci:affected` |
+| After editing a `cloudflare.config.ts` | `pnpm check-types` runs `types` first |
+| Mid-task build and deploy checks | `pnpm run ci:affected` |
 | Full gate - required before finishing or opening a PR | `pnpm run ci`, or `pnpm run ci:agent` for machine-readable output |
 | Full gate inside a sandbox | `pnpm run ci:agent`; when `deploy:check` hits `Operation not permitted` on a Worker `.env`, fall back to `pnpm run ci:sandbox` and hand `deploy:check` back to the user |
 | Run, smoke, browser-check, local traces, Preview probe | skill `run-app` |
 
-Run dev servers through the harness's background-task mechanism (never a bare `&`) and stop them when done.
+Use the harness's background tasks for long checks and dev servers (never a bare `&`). Continue independent work, collect results before reporting and stop servers when done. Prefer completion notifications to polling. When polling is necessary, bound retries and omit the final sleep.
 
 ## Agent tooling
 
@@ -114,7 +117,9 @@ For configuration changes read `.agents/skills/monorepo-agent-setup/SKILL.md` an
 
 **Codex** uses `.codex/hooks.json` to load the Claude rules and workspace guides. If hooks are unavailable or context is incomplete, read `.claude/rules/core/guardrails.md` and `.claude/rules/quality/{comments,simplicity,reporting}.md` first, then the target workspace guide and rules whose `paths` match. Read deferred instructions before editing. Inspect files first and use `apply_patch` for manual edits. Reassess a paused patch against the new instructions. Never commit, push, publish or perform destructive operations without an explicit user request. Production actions and previews remain operator-only.
 
-For independent work that benefits from parallelism, delegate exploration to `explorer` or official source checks to `docs-researcher`. For risky changes ask `reviewer` for a separate review. Use at most two at once. Only the main thread edits, verifies findings and runs the delivery gate. These roles inherit permissions and follow read-only instructions.
+- Batch independent reads in one tool call. Use `git cat-file --batch` for multiple Git objects and `rg` for searches across files.
+- Check requested versions in `pnpm-workspace.yaml`, resolutions in `pnpm-lock.yaml` and installed versions with `pnpm --filter=<ws> list <pkg> --depth=0` for direct dependencies. Reserve registry requests for remote information such as available releases and advisories.
+- Delegate substantial independent exploration to `explorer` or official source checks to `docs-researcher` when parallel work saves time. For risky changes ask `reviewer` for a separate review. Use at most two at once. Only the main thread edits, verifies findings and runs the delivery gate. These roles inherit permissions and follow read-only instructions.
 
 In Claude Code use `explorer` or `planner` instead of built-in `Explore` or `Plan`, which skip the root guides and permanent rules. The two custom agents and `docs-researcher` are read-only by tools. `verifier`, `bundle-analyzer` and `reviewer` retain Bash and follow read-only instructions.
 
