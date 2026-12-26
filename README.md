@@ -114,6 +114,7 @@ Work on one app with `pnpm turbo run dev --filter=worker-api`. `pnpm run` lists 
 
 - Run one test with `pnpm --filter=front-app exec vitest run tests/utils/fetch-api.test.ts`. The SPA runs up to two Vitest workers to leave memory for the editor and local servers. Use `--maxWorkers=1` for a smaller footprint.
 - Run `pnpm turbo run check-types test --filter=front-app` to verify one workspace. Use `--concurrency=2` to limit parallel tasks across workspaces. Keep the full CI check before delivery.
+- Run `pnpm run verify:affected` while editing across workspaces. Turbo runs only affected type checks and tests, reuses cached results and prints failing logs. Use `pnpm run verify:affected --dry` to inspect the selection.
 - Run `pnpm lint:agent` for compact diagnostics or `pnpm lint:check` for interactive output. Run both from the repository root.
 - [VS Code workspace settings](.vscode/settings.json) set indentation and line endings. Let Oxfmt sort imports and Tailwind classes (including `cx()`). Disable other import sorters on save. To fix a single file, run `pnpm exec oxlint --fix <file>` then `pnpm exec oxfmt --write <file>` from the root.
 
