@@ -44,12 +44,12 @@ catalog:
   cf: 1.4.0
   cspell: ^10.7.0
   eslint-plugin-better-tailwindcss: ^4.12.0
-  fast-check: 4.9.0
+  fast-check: 5.0.1
   happy-dom: ^21.0.4
   hono: ^5.0.6
   jscpd: ^5.4.4
   knip: ^6.57.0
-  oxc-transform-react: ^0.156.0
+  oxc-transform-react: ^0.163.0
   oxfmt: ^0.83.0
   oxlint: ^1.98.0
   oxlint-plugin-react-doctor: ^0.9.23
