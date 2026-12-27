@@ -11,8 +11,10 @@ OXC decides style ([lint-config.md](lint-config.md)): match the surrounding file
 - Handlers (routes, tools) stay thin: validate at the boundary, delegate I/O to a client or service module, then map the response. No business logic inline in a handler.
 - Derive types from their source of truth instead of hand-writing shapes ([contracts.md](../contracts/contracts.md)).
 - `unknown` belongs only at an I/O boundary: a Zod parser, a type predicate's subject, an error / `cause` handler. Parse there and pass the domain type onward; never thread `unknown` / `object` / `Record<string, unknown>` through signatures or re-narrow with ad-hoc `typeof` chains.
-- Never annotate a literal wider than it is (`const handlers: Record<string, Handler> = { start }` drops the known key): keep inference or use `satisfies`.
-- Inline suppressions use the `oxlint-*` form only, with a reason (`// oxlint-disable-next-line <rule> -- <reason>`); `eslint-disable*` comments are ignored and fail CI as unused directives. An unsafe assertion that must stay carries `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- <invariant that makes it true>`.
+- Preserve inferred keys with `const handlers = { start } satisfies Record<string, Handler>`. Use `as const` for literal values. Narrow other values with a guard or a schema.
+- Handle each union member explicitly. For a lookup, `satisfies Record<Status, Label>` makes a missing key a type error.
+- Await or return promises. In a synchronous event handler, use `void` only if the operation already handles rejection. `void` alone cannot catch an error.
+- Reserve `// oxlint-disable-next-line <rule> -- <reason>` for a verified false positive. Explain the invariant the rule missed.
 
 ## Strict compiler flags
 

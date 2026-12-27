@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "exports": {
     "./library.json": "./library.json",
+    "./node.json": "./node.json",
     "./strict.json": "./strict.json",
     "./workers.json": "./workers.json",
     "./vite-react.json": "./vite-react.json",

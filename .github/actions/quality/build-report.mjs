@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import path from "node:path";
+
+import { requiredEnv } from "../lib/env.mjs";
+import { array, object, prop, readJson } from "../lib/json.mjs";
 
 const MAX_ROWS = 20;
 const KNIP_STEPS = [
@@ -10,6 +13,7 @@ const KNIP_STEPS = [
   "knip-production-base",
 ];
 const JSCPD_STEPS = ["jscpd-new", "jscpd-resolved"];
+/** @type {Record<string, string>} */
 const KNIP_LABELS = {
   files: "Unused file",
   dependencies: "Unused dependency",
@@ -30,38 +34,15 @@ const KNIP_LABELS = {
   cycles: "Circular dependency",
 };
 
-for (const name of [
-  "QUALITY_DIR",
-  "BASE_SHA",
-  "HEAD_SHA",
-  "GITHUB_SHA",
-  "GITHUB_SERVER_URL",
-  "GITHUB_REPOSITORY",
-  "GITHUB_RUN_ID",
-  "GITHUB_OUTPUT",
-  "GITHUB_STEP_SUMMARY",
-  "STEPS",
-]) {
-  if (!process.env[name]) {
-    throw new Error(`${name} is required`);
-  }
-}
-
-const {
-  QUALITY_DIR,
-  BASE_SHA,
-  HEAD_SHA,
-  GITHUB_SHA,
-  GITHUB_SERVER_URL,
-  GITHUB_REPOSITORY,
-  GITHUB_RUN_ID,
-  GITHUB_OUTPUT,
-  GITHUB_STEP_SUMMARY,
-  STEPS,
-} = process.env;
-const steps = JSON.parse(STEPS);
-const repoUrl = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}`;
-const runUrl = `${repoUrl}/actions/runs/${GITHUB_RUN_ID}`;
+const QUALITY_DIR = requiredEnv("QUALITY_DIR");
+const BASE_SHA = requiredEnv("BASE_SHA");
+const HEAD_SHA = requiredEnv("HEAD_SHA");
+const GITHUB_SHA = requiredEnv("GITHUB_SHA");
+const GITHUB_OUTPUT = requiredEnv("GITHUB_OUTPUT");
+const GITHUB_STEP_SUMMARY = requiredEnv("GITHUB_STEP_SUMMARY");
+const steps = object(JSON.parse(requiredEnv("STEPS")), "STEPS");
+const repoUrl = `${requiredEnv("GITHUB_SERVER_URL")}/${requiredEnv("GITHUB_REPOSITORY")}`;
+const runUrl = `${repoUrl}/actions/runs/${requiredEnv("GITHUB_RUN_ID")}`;
 
 /**
  * @typedef {object} Tool
@@ -70,19 +51,20 @@ const runUrl = `${repoUrl}/actions/runs/${GITHUB_RUN_ID}`;
  * @property {"success" | "failure" | "skipped"} status
  * @property {string[]} header Columns of the new-findings table
  * @property {string[][]} added
- * @property {string[][]} resolved `[finding, location]` rows at the base
+ * @property {[string, string][]} resolved `[finding, location]` rows at the
+ *   base
  * @property {string} [footer]
  * @property {string} [legend]
  */
 
 /** @param {string} file */
 function readReport(file) {
-  return JSON.parse(readFileSync(path.join(QUALITY_DIR, file), "utf8"));
+  return object(readJson(path.join(QUALITY_DIR, file)), file);
 }
 
 /** @param {string[]} ids */
 function outcome(ids) {
-  const outcomes = ids.map((id) => steps[id]?.outcome ?? "skipped");
+  const outcomes = ids.map((id) => prop(steps[id], "outcome") ?? "skipped");
   if (outcomes.includes("failure")) {
     return "failure";
   }
@@ -123,30 +105,56 @@ function difference(from, without) {
     .map(([, value]) => value);
 }
 
+/**
+ * @typedef {object} Finding
+ * @property {string} type
+ * @property {string} file
+ * @property {string} name
+ * @property {number | undefined} line
+ * @property {boolean} production
+ */
+
+/** @param {unknown} symbol */
+function symbolName(symbol) {
+  const name = prop(symbol, "name");
+  if (typeof name !== "string") {
+    throw new Error("Missing Knip symbol name");
+  }
+  return name;
+}
+
 /** @param {string[]} files Default pass first, then the production pass */
 function readKnip(files) {
+  /** @type {Map<string, Finding>} */
   const findings = new Map();
   for (const file of files) {
-    for (const row of readReport(file).issues) {
-      for (const [type, entries] of Object.entries(row)) {
-        if (type === "owners" || !Array.isArray(entries)) {
+    const { issues } = readReport(file);
+    for (const row of array(issues, file)) {
+      const { file: source, ...categories } = object(row, file);
+      if (typeof source !== "string") {
+        throw new Error(`Missing issue file in ${file}`);
+      }
+      for (const [type, entries] of Object.entries(categories)) {
+        if (type === "owners") {
           continue;
         }
-        for (const entry of entries) {
+        for (const entry of array(entries, `${file} ${type}`)) {
           const symbols = [entry].flat();
+          const line = prop(symbols[0], "line");
+          if (line !== undefined && typeof line !== "number") {
+            throw new Error(`Invalid line in ${file}`);
+          }
           const name =
             type === "files"
               ? ""
-              : symbols
-                  .map((symbol) => symbol.name)
-                  .join(type === "cycles" ? " → " : ", ");
-          const key = [type, row.file, name].join("\0");
+              : symbols.map(symbolName).join(type === "cycles" ? " → " : ", ");
+          const key = [type, source, name].join("\0");
           if (!findings.has(key)) {
             findings.set(key, {
               type,
-              file: row.file,
+              file: source,
               name,
-              line: symbols[0]?.line,
+              line,
               production: file.includes("production"),
             });
           }
@@ -157,7 +165,10 @@ function readKnip(files) {
   return findings;
 }
 
-/** @param {string} sha */
+/**
+ * @param {string} sha
+ * @returns {(finding: Finding) => [string, string]}
+ */
 function knipRow(sha) {
   return (finding) => {
     const symbol = finding.name ? ` \`${cell(finding.name)}\`` : "";
@@ -177,18 +188,51 @@ function knip() {
     header: ["Finding", "Location"],
     added: added.map(knipRow(GITHUB_SHA)),
     resolved: difference(base, head).map(knipRow(BASE_SHA)),
-    legend: added.some((finding) => finding.production)
-      ? "<sub>test-only: only tests or tooling use it (`pnpm knip:production`). Test through the real entry, or tag a test-only export `@internal`.</sub>"
-      : undefined,
+    ...(added.some((finding) => finding.production)
+      ? {
+          legend:
+            "<sub>test-only: only tests or tooling use it (`pnpm knip:production`). Test through the real entry, or tag a test-only export `@internal`.</sub>",
+        }
+      : {}),
+  };
+}
+
+/** @param {unknown} block */
+function cloneBlock(block) {
+  const { name, start, end } = object(block, "jscpd block");
+  if (
+    typeof name !== "string" ||
+    typeof start !== "number" ||
+    typeof end !== "number"
+  ) {
+    throw new Error("Invalid jscpd block location");
+  }
+  return { name, start, end };
+}
+
+/** @param {unknown} entry */
+function parseClone(entry) {
+  const { lines, firstFile, secondFile } = object(entry, "jscpd duplicate");
+  if (typeof lines !== "number") {
+    throw new Error("Invalid jscpd line count");
+  }
+  return {
+    lines,
+    firstFile: cloneBlock(firstFile),
+    secondFile: cloneBlock(secondFile),
   };
 }
 
 /** @param {string} file Its paths are relative to the scanned directory */
 function readClones(file) {
   const { statistics, duplicates } = readReport(file);
+  const percentage = prop(statistics, "total", "percentage");
+  if (typeof percentage !== "number") {
+    throw new Error(`Missing duplication percentage in ${file}`);
+  }
   return {
-    percentage: statistics.total.percentage,
-    clones: duplicates,
+    percentage,
+    clones: array(duplicates, file).map(parseClone),
   };
 }
 
@@ -197,7 +241,12 @@ function percent(value) {
   return `${value.toFixed(2)}%`;
 }
 
-/** @param {string} sha */
+/**
+ * @param {string} sha
+ * @returns {(
+ *   clone: ReturnType<typeof parseClone>,
+ * ) => [string, string, string]}
+ */
 function cloneRow(sha) {
   return ({ lines, firstFile, secondFile }) => [
     `${lines} lines`,
@@ -206,6 +255,7 @@ function cloneRow(sha) {
   ];
 }
 
+/** @returns {Omit<Tool, "title" | "name" | "status">} */
 function jscpd() {
   const head = readClones("jscpd-new/jscpd-report.json");
   const base = readClones("jscpd-resolved/jscpd-report.json");

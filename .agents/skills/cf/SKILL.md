@@ -74,7 +74,7 @@ For the hand-off: promote or roll back with `pnpm --filter=<app> exec cf workers
 
 - Local values come from a gitignored Worker `.env` or the shell (`SENTRY_DSN=… pnpm dev`; turbo passes `SENTRY_DSN` to `worker-api#dev`), never a `.dev.vars`; unset means Sentry is off in dev. The Vite plugin aborts on an env file it cannot read and the agent sandbox denies `**/.env`, so the agent session sets `SKIP_ENV_FILES=1` and sandboxed runs skip the `.env` (rule `backend/workers-config`).
 - Deployed secrets are declared with `bindings.secret()`; the `test` mode and Previews use `bindings.text("")` for `SENTRY_DSN`. Values go up with `--secrets-file <path>` on `cf deploy` / `cf workers versions create` (a JSON file outside the checkout, e.g. under `$TMPDIR`, deleted after use: a dotenv file expands `$VAR` and yields to a same-named process environment variable, even an empty one), or one at a time with `read -rs V && pnpm --filter=<app> exec cf workers secrets update <NAME> --worker <app>-production --type secret_text --text "$V"; unset V`, which keeps the value out of shell history - users and CD only.
-- Every `apps/front-app/.env*` file holds public `VITE_*` values only, and the sandbox reads them through the `**/apps/front-app/.env*` allow, because `build` hashes them as inputs.
+- Keep only public `VITE_*` values in `apps/front-app/.env*`. In the sandbox use `SKIP_ENV_FILES=1 pnpm turbo run deploy:check --filter=<app>` to build and validate without loading local env files.
 
 ## Still Wrangler
 

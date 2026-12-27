@@ -1,5 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
+
+import { object, readJson } from "./json.mjs";
 
 const APPS_DIR = "apps";
 
@@ -16,43 +18,34 @@ const APPS_DIR = "apps";
  */
 
 /**
- * @param {string} filePath
- * @returns {unknown}
- */
-function readJson(filePath) {
-  return JSON.parse(readFileSync(filePath, "utf8"));
-}
-
-/**
  * @param {string} dir Directory name under `apps/`
  * @returns {App}
  */
 function readApp(dir) {
   const manifestPath = path.join(APPS_DIR, dir, "package.json");
-  const manifest = readJson(manifestPath);
-  if (manifest === null || typeof manifest !== "object") {
-    throw new Error(`Not a JSON object: ${manifestPath}`);
-  }
-
-  const { name, version, monorepo } = manifest;
+  const { name, version, monorepo } = object(
+    readJson(manifestPath),
+    manifestPath,
+  );
   if (typeof name !== "string" || typeof version !== "string") {
     throw new Error(`Missing string name/version in ${manifestPath}`);
   }
 
-  const deployOrder = monorepo?.deployOrder;
-  if (!Number.isInteger(deployOrder)) {
+  const { deployOrder, role, healthPath } = object(
+    monorepo,
+    `${manifestPath} monorepo`,
+  );
+  if (typeof deployOrder !== "number" || !Number.isInteger(deployOrder)) {
     throw new Error(
       `Missing integer monorepo.deployOrder in ${manifestPath}. Every app declares ` +
         "where it sits in the production promote order (callees before their callers).",
     );
   }
 
-  const role = monorepo?.role;
   if (typeof role !== "string" || role === "") {
     throw new Error(`Missing string monorepo.role in ${manifestPath}`);
   }
 
-  const healthPath = monorepo?.healthPath;
   if (
     healthPath !== null &&
     (typeof healthPath !== "string" || !healthPath.startsWith("/"))
@@ -82,14 +75,16 @@ export function readApps() {
   }
 
   const sorted = apps.toSorted((a, b) => a.deployOrder - b.deployOrder);
-  for (let i = 1; i < sorted.length; i += 1) {
-    if (sorted[i].deployOrder === sorted[i - 1].deployOrder) {
+  let previous;
+  for (const app of sorted) {
+    if (previous?.deployOrder === app.deployOrder) {
       throw new Error(
-        `Apps ${sorted[i - 1].name} and ${sorted[i].name} share monorepo.deployOrder ` +
-          `${sorted[i].deployOrder} in ${APPS_DIR}/. Promote order must be total - give each ` +
+        `Apps ${previous.name} and ${app.name} share monorepo.deployOrder ` +
+          `${app.deployOrder} in ${APPS_DIR}/. Promote order must be total - give each ` +
           "app its own position (callees before their callers).",
       );
     }
+    previous = app;
   }
 
   const gateways = sorted.filter((app) => app.role === "http-gateway");

@@ -12,18 +12,22 @@ Shared presets live in `@repo/typescript-config`. Apps and libraries **extend** 
 |--------|-----|---------------|
 | `strict.json` | never extended directly | shared strict core; the flags that change how code is written are in [code-style.mdc](code-style.mdc) |
 | `library.json` | cross-runtime JIT libraries (extends `strict`) | `lib: es2023`, no DOM or Worker globals; `noEmit` + incremental `tsBuildInfoFile` |
-| `workers.json` | Worker apps | thin role alias of `library.json` |
-| `vite-react.json` | React SPAs (extends `strict`) | `lib` includes `DOM`, `types: ["vite/client"]`; `noEmit` |
-| `vite-node.json` | Vite build-time config only (extends `strict`) | `types: ["node"]`, no DOM; `noEmit` |
+| `node.json` | Unbundled Node tooling (extends `strict`) | NodeNext, ES2025, Node globals and JavaScript checking |
+| `workers.json` | Worker apps | extends `library` with runtime types supplied by the app |
+| `vite-react.json` | React SPAs | extends `library` with DOM, React JSX and `vite/client` |
+| `vite-node.json` | Build scripts and configs | extends `library` with Node globals and JavaScript checking |
 | `tests.json` | **mixin** appended after a runtime preset | no `lib` / `target`; tests tsbuildinfo path, `tests/` + `src/` include, exclude |
 
 ## Root tooling
+
+The root `tsconfig.json` extends `node.json`. Run `pnpm hooks:test` to type-check the hooks, GitHub Actions scripts, root Vite config and Vitest helper before running the hook tests. Keep the helper's JavaScript implementation in the root project because the app projects resolve its adjacent declaration file. Keep Actions scripts dependency-free so workflows can run them before installing packages.
 
 The root `typescript7` alias provides `tsc` and the editor language server. App and package manifests use TypeScript 7 from the default catalog. The root `typescript` dependency uses `catalog:lint` for the older JavaScript API required by `@typescript-eslint/utils` via the Query lint plugin. Remove this split once that peer supports TypeScript 7, and update both editor paths together.
 
 ## Deliberate omissions
 
-- **No preset-level `types` for Workers.** `types` defaults to `[]` since TS 6, so a Worker app sets no `types` and includes `cloudflare.config.ts` and `.cloudflare/types`: the generated file carries `Env` and the workerd runtime types, and no visible `@types/*` auto-loads - `@types/node`, installed for `vite.config.ts`, would put Node globals on Worker code. Runtime types come from `cf workers types`, never the shared preset; add `@cloudflare/workers-types` only for a shared library with no `cloudflare.config.ts`. `allowImportingTsExtensions` lives in `library.json`, `vite-node.json`, and `vite-react.json` (all `noEmit`): `cloudflare.config.ts` imports its entrypoint as `./src/index.ts`, and `@repo/enums-common` imports its own modules with `.ts` extensions so Node can load it natively from `cloudflare.config.ts`.
+- **Keep Worker globals isolated.** TypeScript 6+ loads no ambient `@types/*` packages by default. Use `cf workers types` for apps. Reserve `@cloudflare/workers-types` for a shared library without a `cloudflare.config.ts`. Keep `allowImportingTsExtensions` in `library.json` so Node can load the explicit `.ts` imports in Worker config and shared enums.
+- Check declarations by default. Worker, Vite Node, root tooling, DTO and Hono projects use `skipLibCheck` because dependency declarations reference globals or modules outside their runtimes. Retest each exception with `--skipLibCheck false` after dependency upgrades. Keep browser and Node globals out of runtime-neutral libraries.
 - **`isolatedDeclarations` is off**: `@repo/dtos-common` uses schema-first inference (`z.infer<typeof Schema>`), and the flag would demand a hand-written duplicate type on every exported schema ([contracts.mdc](../contracts/contracts.mdc)).
 
 ## Typecheck model (no project references)
@@ -39,7 +43,7 @@ The root `typescript7` alias provides `tsc` and the editor language server. App 
 - Keep presets path-agnostic with `${configDir}`: never hardcode paths, and never add `paths` or `imports` to a shared preset.
 - Runtime concerns stay in their runtime preset: `jsx` and the DOM `lib` belong in `vite-react.json`, never `workers.json` (Workers have no browser APIs); `@types/node` belongs to `tsconfig.node.json`, never `workers.json`. Never add a `types` entry to a Worker tsconfig.
 - Every package running `check-types` lists `"typescript": "catalog:"` in devDependencies.
-- Verify repo-wide: `pnpm check-types` from the repo root, and every app still passes.
+- Keep cache paths in the presets. Verify `tsBuildInfoFile` with `pnpm exec tsc --showConfig -p <project>` and check for ambient type leaks with `--listFilesOnly`. Run `pnpm check-types` and `pnpm hooks:test`.
 
 ## In-app absolute imports
 

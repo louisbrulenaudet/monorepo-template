@@ -33,7 +33,7 @@ function rule(id) {
   }
   const paths = lines.map((line) => {
     const item = /^  - "([^"]+)"$/u.exec(line);
-    if (!item) {
+    if (!item?.[1]) {
       throw new Error("unsupported glob");
     }
     return visible(item[1]);

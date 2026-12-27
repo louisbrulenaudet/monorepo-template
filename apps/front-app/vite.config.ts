@@ -153,6 +153,14 @@ export default defineConfig(({ command, mode }) => {
     react({ compiler: { reportDiagnostics: true } }),
     tailwindcss(),
     cloudflare({ inspectorPort: 0, types: { generate: false } }),
+    {
+      name: "tailwind-css-sourcemaps",
+      apply: "build",
+      configResolved({ css, dev }) {
+        // Tailwind 4.3 reads the legacy flag even with Vite's new option set.
+        Object.assign(css, { devSourcemap: dev.sourcemap.css });
+      },
+    },
     generatedBuildArtifactsPlugin(mode),
   ];
 

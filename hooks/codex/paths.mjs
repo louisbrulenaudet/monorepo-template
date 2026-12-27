@@ -59,7 +59,7 @@ function releaseCommand(program, args) {
   let i = 0;
   while (
     ["pnpm", "run", "exec", "turbo", "-w", "--recursive", "-r"].includes(
-      words[i],
+      words[i] ?? "",
     ) ||
     words[i]?.startsWith("--filter")
   ) {
@@ -68,7 +68,7 @@ function releaseCommand(program, args) {
     }
     i++;
   }
-  const [tool, verb, resource] = words.slice(i);
+  const [tool = "", verb = "", resource] = words.slice(i);
   if (tool === "cf" || tool === "wrangler") {
     return (
       (verb === "deploy" && !words.includes("--dry-run")) ||
@@ -106,21 +106,26 @@ export async function shellPaths(cwd, command) {
   let dir = cwd;
   for (const segment of parsed.stdout.split("\0")) {
     const [program, ...args] = segment.trimEnd().split("\n");
-    if (releaseCommand(basename(program), args)) {
+    if (!program) {
+      continue;
+    }
+    const name = basename(program);
+    if (releaseCommand(name, args)) {
       throw new Error("release");
     }
-    if (basename(program) === "cd" && args.length === 1) {
-      dir = resolve(dir, args[0]);
+    const [destination] = args;
+    if (name === "cd" && args.length === 1 && destination !== undefined) {
+      dir = resolve(dir, destination);
     } else if (
       /^(cat|head|tail|less|more|bat|sed|awk|rg|grep|nl|wc|ls|stat|git|find|fd)$/u.test(
-        basename(program),
+        name,
       )
     ) {
       for (const arg of args) {
         if (arg.startsWith("-")) {
           continue;
         }
-        const revision = basename(program) === "git" && arg.includes(":");
+        const revision = name === "git" && arg.includes(":");
         const path = revision
           ? localPath(root, arg.slice(arg.indexOf(":") + 1))
           : localPath(dir, arg);
@@ -147,6 +152,9 @@ export function promptPaths(cwd, prompt) {
   for (const match of prompt.matchAll(
     /(?:^|[\s(@`'"])([\p{L}\p{M}\d_.$/-]+\.[\w-]+)(?=[\s),:`'"]|[.!?]?(?:\s|$))/gu,
   )) {
+    if (!match[1]) {
+      continue;
+    }
     const path = localPath(cwd, match[1]);
     if (path) {
       paths.push(path);
@@ -194,7 +202,7 @@ export async function checkPatch(cwd, command) {
         throw new Error("invalid move");
       }
       operation = header[1];
-      const target = header[2].trim();
+      const target = header[2]?.trim();
       if (!target) {
         throw new Error("empty path");
       }

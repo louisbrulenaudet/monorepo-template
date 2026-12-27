@@ -8,9 +8,9 @@ paths:
 
 # Naming
 
-Match the casing of the surrounding code; Oxc enforces filename and identifier conventions (`.oxlintrc.json`), so never invent a personal scheme.
+Match nearby identifiers. Reserve an underscore prefix for a required positional parameter you leave unused.
 
-- **Filenames** are kebab-case. In `apps/front-*/**` a React component file may be PascalCase to mirror its export (`SomeComponent.tsx`); hooks, utils, and services stay kebab-case.
+- **Filenames** are kebab-case. In `apps/front-*/src/**` a React component file may mirror its PascalCase export (`SomeComponent.tsx`). Hooks, utilities, services and tests stay kebab-case.
 - **Schemas** end in `Schema` (`…RequestSchema`, `…ResponseSchema`, `…InputSchema`, `…PayloadSchema`, `…MessageSchema`, `…EventSchema`); the inferred type drops `Schema` and never takes a `Type` suffix ([contracts.md](../contracts/contracts.md)).
 - **Package names**: `@repo/<purpose>` in kebab-case, with the unscoped name as the directory. The last word stays singular even when the package holds several (`@repo/typescript-config`, `@repo/hono-middleware` - `middleware` is uncountable, never `middlewares`); only a countable noun before `-common` takes a plural (`@repo/dtos-common`, `@repo/enums-common`).
 - **Apps are unscoped, and everything under `packages/` is `@repo/`-scoped**: the Changesets `fixed` group is exactly the unscoped workspaces, and nothing machine-checks this ([release.md](../ops/release.md)).

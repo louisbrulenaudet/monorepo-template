@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { readApps } from "../lib/apps.mjs";
+import { array, object, readJson } from "../lib/json.mjs";
 
 export const BASE_REF = "origin/main";
+export const BUMPS = /** @type {const} */ (["none", "patch", "minor", "major"]);
 export const MAX_TITLE_LENGTH = 100;
 
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
@@ -33,7 +35,7 @@ const NO_RENAMES_ENV = {
  * @typedef {object} Changeset
  * @property {string} id
  * @property {string} summary
- * @property {{ name: string; type: string }[]} releases
+ * @property {{ name: string; type: (typeof BUMPS)[number] }[]} releases
  */
 
 /**
@@ -67,12 +69,16 @@ export function git(args) {
  *   `catalog:`) → package → specifier
  */
 function parseCatalogs(text) {
+  /** @type {Map<string, Map<string, string>>} */
   const catalogs = new Map();
+  /** @type {(catalog: string, name: string, specifier: string) => void} */
   const set = (catalog, name, specifier) => {
-    if (!catalogs.has(catalog)) {
-      catalogs.set(catalog, new Map());
+    let entries = catalogs.get(catalog);
+    if (!entries) {
+      entries = new Map();
+      catalogs.set(catalog, entries);
     }
-    catalogs.get(catalog).set(name, specifier);
+    entries.set(name, specifier);
   };
 
   let section;
@@ -83,6 +89,9 @@ function parseCatalogs(text) {
       continue;
     }
     const { indent, key: rawKey, value = "" } = match.groups;
+    if (indent === undefined || rawKey === undefined) {
+      throw new Error(`Invalid catalog entry in ${WORKSPACE_FILE}`);
+    }
     const key = rawKey.trim().replace(QUOTES, "");
     const specifier = value.replace(QUOTES, "");
 
@@ -136,12 +145,33 @@ async function readWorkspaceAt(commit) {
   return response.text();
 }
 
-/** @returns {Map<string, Record<string, string>>} Package name → `dependencies` */
+/** @typedef {[string, string][]} Dependencies Name and specifier pairs */
+
+/** @param {string} file */
+function readDependencies(file) {
+  const { name, dependencies = {} } = object(readJson(file), file);
+  if (typeof name !== "string") {
+    throw new Error(`Missing package name in ${file}`);
+  }
+  /** @type {Dependencies} */
+  const specs = [];
+  for (const [dependency, specifier] of Object.entries(
+    object(dependencies, `${file} dependencies`),
+  )) {
+    if (typeof specifier !== "string") {
+      throw new Error(`Invalid specifier for ${dependency} in ${file}`);
+    }
+    specs.push([dependency, specifier]);
+  }
+  return { name, dependencies: specs };
+}
+
 function readPackageDependencies() {
+  /** @type {Map<string, Dependencies>} */
   const dependencies = new Map();
   for (const file of globSync("packages/*/package.json")) {
-    const manifest = JSON.parse(readFileSync(file, "utf8"));
-    dependencies.set(manifest.name, manifest.dependencies ?? {});
+    const manifest = readDependencies(file);
+    dependencies.set(manifest.name, manifest.dependencies);
   }
   return dependencies;
 }
@@ -150,16 +180,16 @@ function readPackageDependencies() {
  * An app's `dependencies` plus those of every `workspace:` package it bundles,
  * transitively: a bundled package's catalog bump changes the app's bytes too.
  *
- * @param {Record<string, string>} appDependencies
- * @param {Map<string, Record<string, string>>} packageDependencies
- * @returns {[string, string][]} Name and specifier of each external dependency
+ * @param {Dependencies} appDependencies
+ * @param {Map<string, Dependencies>} packageDependencies
  */
 function runtimeDependencies(appDependencies, packageDependencies) {
+  /** @type {Dependencies} */
   const external = [];
   const seen = new Set();
   const pending = [appDependencies];
-  for (let i = 0; i < pending.length; i += 1) {
-    for (const [name, specifier] of Object.entries(pending[i])) {
+  for (const dependencies of pending) {
+    for (const [name, specifier] of dependencies) {
       if (seen.has(name)) {
         continue;
       }
@@ -186,14 +216,15 @@ export async function runtimeCatalogChanges(baseRef) {
   const after = parseCatalogs(readFileSync(WORKSPACE_FILE, "utf8"));
   const packageDependencies = readPackageDependencies();
 
+  /** @type {Map<string, Bump[]>} */
   const changes = new Map();
   for (const app of readApps()) {
-    const manifest = JSON.parse(
-      readFileSync(path.join("apps", app.dir, "package.json"), "utf8"),
+    const manifest = readDependencies(
+      path.join("apps", app.dir, "package.json"),
     );
     const bumps = [];
     for (const [name, specifier] of runtimeDependencies(
-      manifest.dependencies ?? {},
+      manifest.dependencies,
       packageDependencies,
     )) {
       if (!specifier.startsWith("catalog:")) {
@@ -219,6 +250,29 @@ export async function runtimeCatalogChanges(baseRef) {
   return changes;
 }
 
+/**
+ * @param {unknown} entry
+ * @returns {Changeset}
+ */
+function parseChangeset(entry) {
+  const { id, summary, releases } = object(entry, "changeset");
+  if (typeof id !== "string" || typeof summary !== "string") {
+    throw new Error("Invalid changeset ID or summary");
+  }
+  return {
+    id,
+    summary,
+    releases: array(releases, `${id} releases`).map((release) => {
+      const { name, type: rawType } = object(release, id);
+      const type = BUMPS.find((level) => level === rawType);
+      if (typeof name !== "string" || type === undefined) {
+        throw new Error(`Invalid release in ${id}`);
+      }
+      return { name, type };
+    }),
+  };
+}
+
 /** @returns {{ changesets: Changeset[] } | undefined} */
 function readReleasePlan() {
   const dir = mkdtempSync(path.join(tmpdir(), "release-check-"));
@@ -232,9 +286,13 @@ function readReleasePlan() {
     if (status.error) {
       throw status.error;
     }
-    return status.status === 0
-      ? JSON.parse(readFileSync(output, "utf8"))
-      : undefined;
+    if (status.status !== 0) {
+      return undefined;
+    }
+    const { changesets } = object(readJson(output), "changeset status");
+    return {
+      changesets: array(changesets, "changeset status").map(parseChangeset),
+    };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -268,7 +326,7 @@ export async function checkChangesets() {
   /** @type {Diagnostic[]} */
   const warnings = [];
   const apps = new Set(readApps().map((app) => app.name));
-  const allowMajor = process.env.CHANGESET_ALLOW_MAJOR === "1";
+  const allowMajor = process.env["CHANGESET_ALLOW_MAJOR"] === "1";
 
   for (const { id, summary, releases } of plan.changesets) {
     const file = `.changeset/${id}.md`;
@@ -314,7 +372,7 @@ export async function checkChangesets() {
 
   if (
     plan.changesets.length === 0 &&
-    process.env.CHANGESET_SKIP_RUNTIME_DEPENDENCIES === "1"
+    process.env["CHANGESET_SKIP_RUNTIME_DEPENDENCIES"] === "1"
   ) {
     warnings.push({
       file: WORKSPACE_FILE,

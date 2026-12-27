@@ -2,7 +2,7 @@
 
 ## Overview
 
-`@repo/typescript-config` provides the **shared TypeScript presets** for the whole monorepo: `strict.json`, `library.json`, `workers.json`, `vite-react.json`, `vite-node.json`, and the `tests.json` mixin. Every app and library extends one - never copy-paste compiler options. The preset table, deliberate omissions, and editing rules are rule `quality/typescript-config` (loads with this package and every `tsconfig*.json`); preset changes are monorepo-wide, so run `pnpm check-types` from the repo root before merging.
+`@repo/typescript-config` provides the **shared TypeScript presets** for the whole monorepo. Extend a runtime preset to inherit `strict.json`. Use `node.json` for the root tooling and GitHub Actions scripts and `vite-node.json` for bundled app configs. See rule `quality/typescript-config` for the preset table and editing rules. Verify shared changes with `pnpm check-types` and `pnpm hooks:test` from the repo root.
 
 If a Worker-only shared library later needs different options (e.g. real Worker globals), add a dedicated preset then - never fork `workers.json` or `library.json` into the package.
 
