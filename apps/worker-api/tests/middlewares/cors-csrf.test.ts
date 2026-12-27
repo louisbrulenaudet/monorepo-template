@@ -158,7 +158,34 @@ describe("CORS and CSRF middleware", () => {
     },
   );
 
+  it("accepts same-origin metadata when Origin is absent", async () => {
+    const response = await app.request(
+      HEALTH_URL,
+      jsonPost({ "Sec-Fetch-Site": "same-origin" }),
+      devEnv,
+    );
+    expect(response.status).toBe(405);
+  });
+
   it.each([
+    {
+      name: "an untrusted sibling",
+      headers: {
+        Origin: "https://sibling.example",
+        "Sec-Fetch-Site": "same-site",
+      },
+    },
+    {
+      name: "conflicting metadata",
+      headers: {
+        Origin: "https://other.example",
+        "Sec-Fetch-Site": "same-origin",
+      },
+    },
+    {
+      name: "only same-site metadata",
+      headers: { "Sec-Fetch-Site": "same-site" },
+    },
     {
       name: "a disallowed Origin",
       headers: {

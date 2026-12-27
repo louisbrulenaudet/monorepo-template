@@ -151,7 +151,7 @@ async function gate(event, folder) {
   if (result.status === 2) {
     return {
       decision: "block",
-      reason: `Fast checks failed. Run pnpm run check and pnpm turbo run check-types --affected for diagnostics. Fix only your own changes or report the unrelated failure.`,
+      reason: `Fast checks failed. Fix only your own changes or report unrelated failures.\n${result.stdout.slice(0, 4096)}`,
     };
   }
   if (result.status !== 0) {

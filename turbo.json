@@ -88,14 +88,17 @@
   "tasks": {
     "//#lint:check": {
       "description": "Whole-repo oxlint pass, human format.",
+      "inputs": ["$TURBO_DEFAULT$", "!apps/*/.env*"],
       "cache": false
     },
     "//#lint:agent": {
       "description": "Same oxlint pass with --format=agent (machine-readable).",
+      "inputs": ["$TURBO_DEFAULT$", "!apps/*/.env*"],
       "cache": false
     },
     "//#format:check": {
       "description": "Whole-repo oxfmt --check.",
+      "inputs": ["$TURBO_DEFAULT$", "!apps/*/.env*"],
       "cache": false
     },
     "//#deps:check": {
@@ -120,15 +123,18 @@
     },
     "//#hooks:test": {
       "description": "Type-check root tooling and run the shell and Node hook tests.",
+      "inputs": ["$TURBO_DEFAULT$", "!apps/*/.env*"],
       "cache": false
     },
     "//#release:check": {
       "description": "Changeset gate: coverage since origin/main, app-only names, title shape, gated majors.",
+      "inputs": ["$TURBO_DEFAULT$", "!apps/*/.env*"],
       "cache": false,
       "passThroughEnv": ["CHANGESET_ALLOW_MAJOR"]
     },
     "//#spell:check": {
       "description": "Whole-repo cspell lint.",
+      "inputs": ["$TURBO_DEFAULT$", "!apps/*/.env*"],
       "cache": false
     },
     "transit": {

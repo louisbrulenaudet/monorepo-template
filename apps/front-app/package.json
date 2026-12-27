@@ -36,6 +36,7 @@
     "@vitejs/devtools-vite": "catalog:",
     "@vitejs/devtools-vitest": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "axe-core": "catalog:",
     "cf": "catalog:",
     "happy-dom": "catalog:",
     "oxc-transform-react": "catalog:",

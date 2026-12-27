@@ -36,8 +36,7 @@ export function sentryMiddleware<Bindings extends BaseBindings>(
       ? 1
       : SAMPLED_TRACES_RATE,
     dataCollection: DATA_COLLECTION,
-    // Console text can carry sensitive user data; errorHandler already logs
-    // the stack to Workers Observability.
+    // Console text can carry sensitive user data.
     beforeBreadcrumb: (breadcrumb) =>
       breadcrumb.category === "console" ? null : breadcrumb,
   }));

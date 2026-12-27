@@ -29,9 +29,9 @@ fi
 # SessionStart hook already tells the agent to install.
 [ -x node_modules/.bin/turbo ] || exit 0
 
-UNTRACKED=$(git ls-files --others --exclude-standard 2>/dev/null)
+UNTRACKED=$(git ls-files --others --exclude-standard -- . ':(exclude).env*' ':(exclude)**/.env*' 2>/dev/null)
 FINGERPRINT=$({
-  git diff HEAD --no-ext-diff --binary 2>/dev/null
+  git diff HEAD --no-ext-diff --binary -- . ':(exclude).env*' ':(exclude)**/.env*' 2>/dev/null
   printf '%s\n' "$UNTRACKED"
   [ -n "$UNTRACKED" ] && printf '%s\n' "$UNTRACKED" | git hash-object --stdin-paths 2>/dev/null
 } | shasum -a 256 | cut -d ' ' -f 1)
@@ -44,7 +44,6 @@ STATE="${TMPDIR:-/tmp}/claude-stop-gate-${SESSION}"
 LOG="$STATE.log"
 if [ -n "${CODEX_GATE_DIR:-}" ]; then
   STATE="$CODEX_GATE_DIR/checked"
-  LOG=/dev/null
   BASE="$CODEX_GATE_DIR/before"
   if [ "$(field '.hook_event_name')" = UserPromptSubmit ]; then
     printf '%s\n' "$FINGERPRINT" >"$BASE"
@@ -57,15 +56,28 @@ fi
 
 export NO_COLOR=1 FORCE_COLOR=0 TURBO_UI=false
 STATUS=0
-pnpm run types >"$LOG" 2>&1 || STATUS=1
+run_check() {
+  if [ -z "${CODEX_GATE_DIR:-}" ]; then
+    pnpm "$@" >>"$LOG" 2>&1 || STATUS=1
+    return
+  fi
+  if ! OUTPUT=$(pnpm "$@" 2>&1); then
+    STATUS=1
+    printf 'Failed: pnpm %s\n' "$*"
+    # Forward locations and diagnostic IDs only. Messages can include source or secrets.
+    printf '%s\n' "$OUTPUT" | grep -Eo '[a-zA-Z0-9_./-]+\.(m?tsx?|m?js|json|css|yml|md)(:[0-9]+:[0-9]+|\([0-9]+,[0-9]+\))?|TS[0-9]{4,5}' | head -40
+  fi
+}
+[ -n "${CODEX_GATE_DIR:-}" ] || : >"$LOG"
+run_check run types
 # //#hooks:test stays out: its suite runs this script, so including it would let
 # a broken test fixture recurse into the real checkout.
-pnpm turbo run //#lint:agent //#format:check //#deps:check //#deps:format:check \
-  --output-logs=errors-only --continue=dependencies-successful >>"$LOG" 2>&1 || STATUS=1
+run_check turbo run //#lint:agent //#format:check //#deps:check //#deps:format:check \
+  --output-logs=errors-only --continue=dependencies-successful
 # Root tasks drop out of --affected when only workspace files changed, so the
 # type check runs as its own affected-scoped pass.
-pnpm turbo run check-types --affected \
-  --output-logs=errors-only --continue=dependencies-successful >>"$LOG" 2>&1 || STATUS=1
+run_check turbo run check-types --affected \
+  --output-logs=errors-only --continue=dependencies-successful
 printf '%s\n' "$FINGERPRINT" >"$STATE" 2>/dev/null || true
 [ "$STATUS" -eq 0 ] && exit 0
 

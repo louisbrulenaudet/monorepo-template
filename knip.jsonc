@@ -16,6 +16,7 @@
       ],
       "project": [
         "**/*.{css,js,cjs,mjs,jsx,ts,cts,mts,tsx}!",
+        "!build-env.mjs!",
         "!tests/browser.mjs!",
         "!tests/helpers/**!",
         "!vitest.setup.ts!",
@@ -23,6 +24,11 @@
     },
     "apps/!(front-*)": {
       "includeEntryExports": false,
+      "project": [
+        "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}!",
+        "!tests/benchmark.mjs!",
+        "!tests/browser-gateway.mjs!",
+      ],
     },
     ".": {
       "entry": [
@@ -34,8 +40,9 @@
         "**/*.{css,js,cjs,mjs,jsx,ts,cts,mts,tsx}!",
         "!.agents/**",
         "!.agents/**!",
+        "!hooks/sync-rules.mjs!",
       ],
-      "ignoreBinaries": ["changeset!"],
+      "ignoreBinaries": ["cf!", "changeset!"],
       "ignoreDependencies": ["@vitest/ui", "skills", "wrangler"],
     },
     "packages/vitest-config": {

@@ -16,6 +16,7 @@
     "@repo/vitest-config": "workspace:*",
     "@types/node": "catalog:",
     "cf": "catalog:",
+    "fast-check": "catalog:",
     "sentry": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
@@ -41,6 +42,8 @@
   },
   "private": true,
   "scripts": {
+    "benchmark": "node tests/benchmark.mjs",
+    "browser:gateway": "node tests/browser-gateway.mjs",
     "build": "cf build",
     "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tests/tsconfig.json",
     "deploy": "cf deploy --prebuilt --mode production",

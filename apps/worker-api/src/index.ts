@@ -41,12 +41,19 @@ api.use(
   }),
 );
 
-api.use(
-  timeout(
-    API_TIMEOUT_MS,
-    () => new HTTPException(504, { message: "Gateway Timeout" }),
-  ),
-);
+api.use(async function gatewayDeadline(c, next) {
+  const controller = new AbortController();
+  c.set(
+    "deadlineSignal",
+    AbortSignal.any([controller.signal, c.req.raw.signal]),
+  );
+  const enforce = timeout(API_TIMEOUT_MS, () => {
+    const error = new HTTPException(504, { message: "Gateway Timeout" });
+    controller.abort(error);
+    return error;
+  });
+  return await enforce(c, next);
+});
 
 api.use(
   bodyLimit({

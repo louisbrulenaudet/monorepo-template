@@ -329,7 +329,7 @@ void test("skip unchanged turns, plan mode and retries with a fake failing pnpm"
   const counter = join(scratch, "calls");
   writeFileSync(
     join(scratch, "pnpm"),
-    '#!/bin/sh\nprintf x >> "$TMPDIR/calls"\nexit 1\n',
+    '#!/bin/sh\nprintf x >> "$TMPDIR/calls"\necho "src/index.ts(4,8): error TS2322: private text" >&2\nexit 1\n',
     { mode: 0o700 },
   );
   const stop = { hook_event_name: "Stop" };
@@ -337,7 +337,11 @@ void test("skip unchanged turns, plan mode and retries with a fake failing pnpm"
   assert.equal(await ok(stop, cli), "");
   appendFileSync(join(repo, worker, route), "edit");
   assert.equal(await ok({ ...stop, permission_mode: "plan" }, cli), "");
-  assert.match(await ok(stop, cli), /"decision":"block"/u);
+  const failure = await ok(stop, cli);
+  assert.match(failure, /"decision":"block"/u);
+  assert.match(failure, /src\/index\.ts\(4,8\)/u);
+  assert.match(failure, /TS2322/u);
+  assert.doesNotMatch(failure, /private text/u);
   assert.equal(await ok(stop, cli), "");
   appendFileSync(join(repo, worker, route), "retry");
   assert.equal(await ok({ ...stop, stop_hook_active: true }, cli), "");

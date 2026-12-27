@@ -20,7 +20,7 @@ How the instruction layers load, and how to edit them without growing context. L
 
 ## Loading in Codex
 
-- Keep rules in the existing twins. Codex reads the Claude body and its optional `paths:` list of double-quoted globs. Run `pnpm hooks:test` after changing the format or patterns.
+- Edit the Claude source and run `pnpm rules:sync` to generate the Cursor body and globs. Keep Cursor descriptions in the `.mdc` header. Codex reads the Claude body and its optional `paths:` list of double-quoted globs. Run `pnpm hooks:test` after changing the format or patterns.
 - Keep command policy in `.codex/rules/*.rules` and event wiring in `.codex/hooks.json`. Review new and changed hooks before use. Local setup and limits are in `hooks/README.md`.
 
 ## Placement

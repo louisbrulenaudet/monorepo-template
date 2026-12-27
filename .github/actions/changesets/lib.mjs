@@ -60,7 +60,11 @@ const NO_RENAMES_ENV = {
  * @returns {string}
  */
 export function git(args) {
-  return execFileSync("git", args, { encoding: "utf8", env: NO_RENAMES_ENV });
+  return execFileSync("git", args, {
+    encoding: "utf8",
+    env: NO_RENAMES_ENV,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
 }
 
 /**
