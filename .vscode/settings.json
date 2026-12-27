@@ -76,7 +76,7 @@
   "js/ts.inlayHints.functionLikeReturnTypes.enabled": true,
   "js/ts.inlayHints.enumMemberValues.enabled": true,
   "tailwindCSS.experimental.configFile": {
-    "apps/front-app/src/index.css": "apps/front-app/src/**"
+    "apps/front-app/src/index.css": ["apps/front-app/src/**", "apps/front-app/index.html"]
   },
   "tailwindCSS.includeLanguages": {
     "typescript": "javascript",
