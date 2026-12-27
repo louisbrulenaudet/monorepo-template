@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { globSync, readFileSync } from "node:fs";
+import { globSync, readFileSync, rmSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 /**
@@ -17,6 +17,9 @@ function measure(app, folder, dsn, limit) {
     `--filter=${app}`,
     "--output-logs=errors-only",
   ];
+  // Turbo restores files over the previous build. Stale chunks would count toward both budgets.
+  const output = `apps/${app}/.cloudflare/output`;
+  rmSync(output, { recursive: true, force: true });
   execFileSync("pnpm", args, {
     stdio: "inherit",
     env: {
@@ -26,7 +29,7 @@ function measure(app, folder, dsn, limit) {
       VITE_SENTRY_DSN: dsn,
     },
   });
-  const dir = `apps/${app}/.cloudflare/output/v1/workers/default/${folder}`;
+  const dir = `${output}/v1/workers/default/${folder}`;
   const files = globSync("**/*.js", { cwd: dir });
   if (!files.length) {
     throw new Error("Missing JavaScript in " + dir);
