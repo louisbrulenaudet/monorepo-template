@@ -112,8 +112,8 @@ catalogs:
       specifier: 4.14.1
       version: 4.14.1
     cf:
-      specifier: 1.3.0
-      version: 1.3.0
+      specifier: 1.4.0
+      version: 1.4.0
     cspell:
       specifier: ^10.7.0
       version: 10.7.0
@@ -233,7 +233,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@vitest/browser-preview@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001)(vitest@5.1.2)
       cf:
         specifier: 'catalog:'
-        version: 1.3.0(@types/node@26.6.12)
+        version: 1.4.0(@types/node@26.6.12)
       cspell:
         specifier: 'catalog:'
         version: 10.7.0
@@ -387,7 +387,7 @@ importers:
         version: 4.14.1
       cf:
         specifier: 'catalog:'
-        version: 1.3.0(@types/node@26.6.12)
+        version: 1.4.0(@types/node@26.6.12)
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4
@@ -454,7 +454,7 @@ importers:
         version: 26.6.12
       cf:
         specifier: 'catalog:'
-        version: 1.3.0(@types/node@26.6.12)
+        version: 1.4.0(@types/node@26.6.12)
       fast-check:
         specifier: 'catalog:'
         version: 4.9.0
@@ -4365,8 +4365,8 @@ packages:
   caniuse-lite@1.0.30001835:
     resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
 
-  cf@1.3.0:
-    resolution: {integrity: sha512-rY1iTrwsIwTEo2nH1JnOWjlU9+qp1Q/i+7RnfCComYIrRAhuDn4Dbjk8unkejfWyfzfZkVRiy9mWmJyTGhTbfg==}
+  cf@1.4.0:
+    resolution: {integrity: sha512-GTnhtXyZ8DxHu0Gm7Y1sR+Aqu40M8v1ywq1S6VYVAwMq4lx2+Sjqa7r/y89W63IOspZ25RwDqnE0j2/rv0Shxg==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
@@ -9708,7 +9708,7 @@ snapshots:
 
   caniuse-lite@1.0.30001835: {}
 
-  cf@1.3.0(@types/node@26.6.12):
+  cf@1.4.0(@types/node@26.6.12):
     dependencies:
       '@cloudflare/build-output-utils': 1.0.5
       '@cloudflare/config': 1.3.1
