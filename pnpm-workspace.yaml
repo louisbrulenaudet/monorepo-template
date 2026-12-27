@@ -7,7 +7,7 @@ catalogMode: prefer
 catalog:
   '@changesets/changelog-github': ^2.0.1
   '@changesets/cli': ^3.2.0
-  '@cloudflare/vite-plugin': 2.2.2
+  '@cloudflare/vite-plugin': 2.2.3
   '@cloudflare/vitest-plugin': ^1.13.2
   '@hono/cli': 1.0.1
   '@hono/zod-validator': ^0.9.1
@@ -69,7 +69,7 @@ catalog:
   vite: ^8.4.4
   vite-plus: ^1.11.1
   vitest: ^5.1.2
-  wrangler: ^4.176.2
+  wrangler: ^4.177.0
   zod: ^4.6.7
 
 # typescript-eslint still requires the JS API. Only the root lint tooling uses it.
