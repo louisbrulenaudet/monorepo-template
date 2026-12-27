@@ -47,13 +47,13 @@ catalog:
   hono: ^5.0.6
   jscpd: ^5.4.4
   knip: ^6.57.0
-  oxc-transform-react: ^0.156.0
+  oxc-transform-react: ^0.163.0
   oxfmt: ^0.83.0
   oxlint: ^1.98.0
   oxlint-plugin-react-doctor: ^0.9.23
   oxlint-tsgolint: ^7.1.2000
   # Share the Chromium revision already installed for @playwright/cli.
-  playwright: 1.67.0-alpha-2026-12-17
+  playwright: 1.67.0-alpha-2026-12-20
   react: ^19.3.1
   react-doctor: ^0.9.23
   react-dom: ^19.3.1
