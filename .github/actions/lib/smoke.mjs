@@ -225,7 +225,12 @@ async function checkGateway(t, frontends) {
     probe(t.base + t.healthPath),
     probe(`${t.base}/__smoke-not-found__`),
     preflight(FOREIGN_ORIGIN),
-    ...allowedOrigins.map((origin) => preflight(origin)),
+    ...allowedOrigins.map((origin) =>
+      Promise.all([
+        preflight(origin),
+        probe(t.base + t.healthPath, { headers: { origin } }),
+      ]),
+    ),
   ]);
 
   const healthJson = "body" in health ? parseJson(health.body) : undefined;
@@ -268,15 +273,21 @@ async function checkGateway(t, frontends) {
       detail: `${describe(foreign)} allow-origin=${foreignHeader}`,
     },
   ];
-  allowed.forEach((response, i) => {
+  allowed.forEach(([response, get], i) => {
     const allowedHeader = header(response, "access-control-allow-origin");
+    const methods =
+      header(response, "access-control-allow-methods")?.split(/,\s*/u) ?? [];
     checks.push({
       label: `CORS allows ${allowedOrigins[i]}`,
       ok:
         "status" in response &&
         response.status === 204 &&
-        allowedHeader === allowedOrigins[i],
-      detail: `${describe(response)} allow-origin=${allowedHeader}`,
+        methods.includes("GET") &&
+        allowedHeader === allowedOrigins[i] &&
+        "status" in get &&
+        get.status === 200 &&
+        header(get, "access-control-allow-origin") === allowedOrigins[i],
+      detail: `OPTIONS ${describe(response)}, GET ${describe(get)}, allow-origin=${allowedHeader}`,
     });
   });
   if (expectedVersion !== undefined) {

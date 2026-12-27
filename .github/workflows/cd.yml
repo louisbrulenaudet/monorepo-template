@@ -55,6 +55,7 @@ jobs:
     # and smoke never see them.
     env:
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      FRONT_APP_URL: ${{ vars.FRONT_APP_URL }}
       VITE_APP_ENVIRONMENT: production
       VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
       NODE_ENV: production
@@ -83,6 +84,7 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?required for CD - a production GitHub Environment secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?required for CD - a production GitHub Environment secret}"
           : "${VITE_API_BASE_URL:?repository variable required - the production origin used as the environment url and smoke target}"
+          : "${FRONT_APP_URL:?repository variable required - the production frontend origin}"
 
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
@@ -134,7 +136,7 @@ jobs:
         run: bash .github/actions/cd/promote-versions.sh
 
       - name: Smoke production health
-        run: node .github/actions/lib/smoke.mjs --url "http-gateway=$VITE_API_BASE_URL" --expect-version "$VERSION"
+        run: node .github/actions/lib/smoke.mjs --url "http-gateway=$VITE_API_BASE_URL" --url "front-app=$FRONT_APP_URL" --expect-version "$VERSION"
 
       # After smoke, not with the source maps: Sentry resolves a `Fixes <SHORT-ID>` issue
       # when set-commits links its commit to a release, so this must wait until the fix is live.

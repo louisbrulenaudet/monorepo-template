@@ -145,7 +145,7 @@ Versioning is [Changesets](https://changesets.dev). Every app under `apps/` shar
 
 ### Continuous deployment
 
-[`cd.yml`](.github/workflows/cd.yml) uploads a version of every app (`cf workers versions create`), promotes each to 100% in `monorepo.deployOrder` (`cf workers deployments create`), smokes the gateway, and creates the GitHub Release. The production Workers are `worker-api-production` and `front-app-production`. Pipeline detail: [`.claude/rules/ops/cd.md`](.claude/rules/ops/cd.md).
+[`cd.yml`](.github/workflows/cd.yml) uploads a version of every app (`cf workers versions create`), promotes each to 100% in `monorepo.deployOrder` (`cf workers deployments create`), checks the gateway, frontend shell, deep links and CORS, and creates the GitHub Release. The production Workers are `worker-api-production` and `front-app-production`. Pipeline detail: [`.claude/rules/ops/cd.md`](.claude/rules/ops/cd.md).
 
 > [!NOTE]
 > **CD is paused** until the `production` GitHub Environment holds the values below. Set the repository variable `CD_ENABLED` to `true` in the same act as adding them.
@@ -155,6 +155,7 @@ Versioning is [Changesets](https://changesets.dev). Every app under `apps/` shar
 | `CLOUDFLARE_API_TOKEN`  | `production` environment secret | `cf` auth - a scoped token, never a global API key                                                                                                                                 |
 | `CLOUDFLARE_ACCOUNT_ID` | `production` environment secret | Target account                                                                                                                                                                     |
 | `VITE_API_BASE_URL`     | repository variable             | Production API origin baked into `front-app`                                                                                                                                       |
+| `FRONT_APP_URL`         | repository variable             | Production frontend origin for the SPA, deep-link and gateway CORS checks. Include this origin in the gateway allowlist.                                                           |
 | `VITE_SENTRY_DSN`       | repository variable             | Optional public `front-app` Sentry DSN, also used by Preview builds; empty disables Sentry                                                                                         |
 | `SENTRY_ORG`            | repository variable             | Optional; arms the CD steps that upload each app's source maps to the Sentry project named like the app, then mark its release deployed (auto-resolving `Fixes <SHORT-ID>` issues) |
 | `SENTRY_AUTH_TOKEN`     | `production` environment secret | Sentry org auth token for those steps (scoped to the steps, never the build)                                                                                                       |
@@ -183,6 +184,18 @@ To ship by hand: `pnpm turbo run deploy --filter=<app> --force` (or `pnpm run de
 > **Previews are paused** until the repository variable `PREVIEWS_ENABLED` is `true`. First do the once-per-account setup in [`.claude/rules/ops/previews.md`](.claude/rules/ops/previews.md) - apply `previewUrls` once per app (`pnpm --filter=<app> exec cf workers triggers deploy --mode production`), set `corsOrigins` in the `PREVIEW` deployment of `apps/worker-api/cloudflare.config.ts`, and put Cloudflare Access on the `front-app` Preview URLs, which are public by default. Then create a `preview` GitHub Environment holding `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (same permissions as CD), plus the optional `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` of an Access service token included in a Service Auth policy, so the smoke probe passes Access.
 
 ## Agent tooling
+
+Run `pnpm run verify:fast` during edits. Use `pnpm run ci:affected` before the full gate. The full gate needs Chromium and free ports 5174 and 8700.
+
+Run `pnpm run benchmark` for warm p50, p95 and p99 latency of the compiled gateway under Node. This excludes the network and Cloudflare runtime. Each case warms up for 50 requests before measuring 500 sequential responses.
+
+Run `pnpm run bundles:check` for gzip budgets on the Worker and both SPA builds. The limits allow 5,000 bytes above the initial measurements. Inspect increases with `pnpm --filter=front-app run analyze` before changing a limit.
+
+Run `pnpm run browser:integration` to test the built SPA against a local gateway on ports 5174 and 8700. It checks request IDs, keyboard retry, accessibility with axe, invalid responses and network recovery.
+
+If a restricted environment denies loopback, Chromium startup or registry DNS, use **Actions → CI → Run workflow** on the branch that contains your changes. Select **Include the live npm advisory check**. The hosted runner runs the full Worker suite, installs the matching Chromium build and checks npm advisories. Local changes must already be on that branch.
+
+On a development machine, run `pnpm --filter=front-app exec playwright install --with-deps --only-shell chromium` once on Linux. Run `pnpm turbo run test --filter=worker-api --force`, `pnpm run browser:integration` and `pnpm run audit` to check each dependency separately. The Worker suite includes fast-check properties. Use the seed and path from a failed property to reproduce it.
 
 Run `pnpm run browser:check` to check the built homepage in Chromium at 390 and 1440 pixels. It checks for horizontal overflow and waits for **Run again** to display a fresh request ID. Install Chromium once if needed with `pnpm --filter=front-app exec playwright install --only-shell chromium`.
 

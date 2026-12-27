@@ -36,7 +36,7 @@ App-local detail: `apps/*/AGENTS.md` and `packages/*/AGENTS.md`.
 | Hono middleware shared by public-HTTP Workers | `packages/hono-middleware` (one export per middleware; each app registers them in its own `index.ts`) |
 | DB schema / migrations | `apps/<owner>/src/db/` (one owner; never `packages/db-*`) |
 | Frontend feature | `apps/front-app/src/{pages,routes,services,hooks,components}/` |
-| Agent rules | `.claude/rules/<cat>/<name>.md` **and** its `.cursor/rules/<cat>/<name>.mdc` twin, in the same change (rule `core/agent-instructions`) |
+| Agent rules | Edit `.claude/rules/<cat>/<name>.md`, run `pnpm rules:sync`, include the generated Cursor twin |
 | Bindings / secrets | `env` in `apps/<worker>/cloudflare.config.ts`: `bindings.text()` for plain values, `bindings.secret()` for secrets with a `bindings.text()` fake in the `test` mode |
 | Tests (unit) | `apps/<app>/tests/` + `@repo/vitest-config` (Node, `front-*`) or `@repo/vitest-config/workers` (Cloudflare pool, every Worker); every new test passes the authoring gate in rule `quality/testing` |
 | Tests (multi-Worker integration) | Add a Node suite with `@cloudflare/test-server` only at the first service binding. Keep the per-app pool suites. See [`packages/vitest-config/AGENTS.md`](packages/vitest-config/AGENTS.md) |
@@ -65,10 +65,11 @@ Cloudflare tooling is the `cf` CLI over each app's typed `cloudflare.config.ts`,
 |---------|-------------|
 | `pnpm run check` | Static checks run `types`, then lint, format, both syncpack checks, and the hook suite as parallel `//#` root tasks |
 | `pnpm run fix` | `types`, `deps:fix`, `deps:format`, `lint:fix`, then `format:fix` (format last) |
-| `pnpm run ci` | Full local PR gate: `pnpm run types`, `pnpm run boundaries`, one `turbo run --continue=dependencies-successful` of every check, `pnpm run audit`. Reports all failures in one pass |
-| `pnpm run ci:affected` | Broader mid-task check with boundaries, affected static checks, types, tests, builds and deploy dry runs. Skips the release check, React Doctor and audit |
+| `pnpm run verify:fast` | Agent lint, formatting, dependency checks and affected types |
+| `pnpm run ci` | Full local PR gate: `pnpm run types`, `pnpm run boundaries`, one `turbo run --continue=dependencies-successful` of every check, bundle budgets, Chromium integration, `pnpm run audit`. Reports all failures in one pass |
+| `pnpm run ci:affected` | Root checks, boundaries, Changesets and React Doctor plus affected type checks, tests, builds and deploy dry runs |
 | `pnpm run ci:agent` | `ci` with `lint:agent`, `--output-logs=errors-only`, `--log-order=grouped` |
-| `pnpm run ci:sandbox` | Runs `ci:agent` without `deploy:check`. Use the full gate with `SKIP_ENV_FILES=1` to include isolated deployment checks |
+| `pnpm run ci:sandbox` | Sets `SKIP_ENV_FILES=1` and keeps bundle budgets. Use the full gate for Chromium integration and isolated deploy checks |
 | `pnpm react-doctor` / `:changed` | Offline React Doctor scan of `front-*`; `:changed` after React edits (rule `frontend/react`) |
 | `pnpm types` | `cf workers types` per Worker: regenerates the gitignored `.cloudflare/types/index.d.ts` (global `Env`) from `cloudflare.config.ts`. Cached by Turbo, and `check-types` depends on it |
 | `pnpm spell:check` / `spell:words` | cspell over the repo, dotfiles included / unknown words only, one per line. Vocabulary: `.cspell/project-words.txt` (not in `check` or `ci`) |

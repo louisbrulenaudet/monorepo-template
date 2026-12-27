@@ -11,6 +11,11 @@ on:
       TURBO_REMOTE_CACHE_SIGNATURE_KEY:
         required: false
   workflow_dispatch:
+    inputs:
+      audit:
+        description: Include the live npm advisory check
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -80,9 +85,9 @@ jobs:
         run: pnpm run types
 
       - parallel:
-          # PR-only: the release gate must stay a pure function of the commit.
+          # Automated releases must stay independent of the live advisory database.
           - name: Dependency audit
-            if: github.event_name == 'pull_request'
+            if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.audit)
             run: pnpm run audit
 
           - name: Boundaries
@@ -126,6 +131,22 @@ jobs:
             if: github.event_name != 'pull_request'
             run: pnpm turbo run check-types test build deploy:check --continue=dependencies-successful
 
+      - name: Check whether the PR affects runtime or browser tooling
+        id: runtime
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- apps packages package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json .github/actions/lib .github/workflows/ci.yml; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Measure bundles and check the SPA against the local gateway
+        if: steps.runtime.outputs.skip != 'true'
+        run: |
+          pnpm --filter=front-app exec playwright install --with-deps --only-shell chromium
+          pnpm run browser:integration
+
       - name: Upload build artifacts on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -133,6 +154,7 @@ jobs:
           name: ci-failure-build-${{ github.run_id }}
           path: |
             apps/*/.cloudflare/output/**
+            apps/front-app/playwright-report/**
             .turbo/*.log
             apps/*/.turbo/*.log
           include-hidden-files: true

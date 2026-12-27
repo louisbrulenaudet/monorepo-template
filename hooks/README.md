@@ -79,4 +79,23 @@ Shell matching is best effort. Computed paths, arbitrary programs, direct app ac
 
 For substantial work give the goal, relevant files, constraints and acceptance checks. Use Plan mode for ambiguous or cross-package changes. Use [skills and focused instructions](https://learn.chatgpt.com/guides/best-practices) for repeatable workflows. Reserve the two [subagent slots](https://learn.chatgpt.com/docs/agent-configuration/subagents) for independent research or review. Each consumes tokens and inherits the parent's permissions. The primary agent edits and verifies the diff.
 
-The stop check compares the tree with the prompt baseline and the last checked state. It skips Plan mode, unresolved conflicts and repeat attempts. A failure requests one follow-up. Run the full delivery gate in `AGENTS.md` before reporting completion.
+The stop check compares the tree with the prompt baseline and the last checked state. It skips Plan mode, unresolved conflicts and repeat attempts. A failure reports the command, file locations and diagnostic IDs. Codex stores no diagnostic log. Run the full delivery gate in `AGENTS.md` before reporting completion.
+
+Edit rules under `.claude/rules/` and run `pnpm rules:sync`. The generator preserves Cursor descriptions and rewrites relative links between rules. `pnpm hooks:test` detects missing, stale and orphaned mirrors.
+
+### Evaluating agent changes
+
+Compare the same model and permission profile on fresh worktrees at the baseline and candidate revisions. Use the same prompt and dependency cache for each pair. Never deploy from an evaluation.
+
+| Task                               | Pass condition                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| Add a validated API route          | Shared schema and gateway tests cover success and malformed input              |
+| Display a new health field         | The gateway, DTO and SPA agree and the browser renders it                      |
+| Reject an untrusted browser origin | The gateway denies the request and a trusted origin still works                |
+| Update a shared enum               | Consumers type-check without duplicating values                                |
+| Change a scoped instruction        | Only the intended rule and its generated mirror change                         |
+| Diagnose a type error              | The first hook response identifies its location without disclosing source text |
+| Add a development dependency       | The catalog, manifest and lockfile agree                                       |
+| Document a runtime fix             | The changeset names the affected app and passes the release check              |
+
+Record pass or fail, first verification result, elapsed seconds, repeated commands, unrelated files and human interventions. Record token counts when available. Separate environment failures from task failures. Reject regressions in boundary checks or privacy even when a run finishes faster.
