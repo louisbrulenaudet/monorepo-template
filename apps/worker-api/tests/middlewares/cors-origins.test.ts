@@ -83,10 +83,10 @@ describe("isAllowedCorsOrigin", () => {
     const prefix = fc.stringMatching(/^[a-z0-9][a-z0-9-]{0,39}$/u);
     fc.assert(
       fc.property(prefix, (slug) => {
-        const host = PREVIEW_PATTERN.replace("*", slug);
+        const host = PREVIEW_PATTERN.replaceAll("*", slug);
         expect(isAllowedCorsOrigin(host, [PREVIEW_PATTERN])).toBe(true);
         for (const separator of [".", "/", "@", ":"]) {
-          const origin = PREVIEW_PATTERN.replace(
+          const origin = PREVIEW_PATTERN.replaceAll(
             "*",
             slug + separator + "extra",
           );
