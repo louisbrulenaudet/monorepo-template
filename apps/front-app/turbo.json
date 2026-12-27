@@ -3,6 +3,15 @@
   "extends": ["//"],
   "tags": ["app"],
   "tasks": {
+    "transit": {
+      "inputs": ["$TURBO_EXTENDS$", "!.env.example", "!.env.*.example"]
+    },
+    "check-types": {
+      "inputs": ["$TURBO_EXTENDS$", "!.env.example", "!.env.*.example"]
+    },
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!.env.example", "!.env.*.example"]
+    },
     "build": {
       "inputs": [
         "$TURBO_EXTENDS$",

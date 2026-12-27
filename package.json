@@ -108,6 +108,7 @@
     "test:watch": "turbo run test:watch",
     "types": "turbo run types --filter='./apps/*'",
     "update": "pnpm update --recursive --latest",
-    "upload": "turbo run upload --filter='./apps/*' --force"
+    "upload": "turbo run upload --filter='./apps/*' --force",
+    "verify:affected": "turbo run check-types test --affected --continue=dependencies-successful --output-logs=errors-only --log-order=grouped"
   }
 }
