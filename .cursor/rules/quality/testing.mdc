@@ -16,7 +16,7 @@ Runtime specifics: [hono-workers.mdc](../tests/hono-workers.mdc) (Workers pool),
 - No root Vitest config with `test.projects` or the deprecated workspace: Turbo owns the graph. Never merge a `front-*` app's full `vite.config` into its Vitest config.
 - Leave `reporters` unset so agent / GitHub Actions auto-detection picks the reporter; a custom list must still include `agent`.
 - Prefer real pool bindings on Workers. On Node, mock only true I/O, through `vi.fn` / `vi.stubGlobal` or an injected fake - never module mocking (`vi.mock` & co. are lint errors via `vitest/no-restricted-vi-methods`).
-- `any` is allowed only in test files (`typescript/no-explicit-any` is relaxed there), never in source to make a test pass. Every other Oxc rule still applies (block statements, no floating promises - `await` or `void`).
+- Type fixtures with `satisfies` and give fakes the signature of the dependency they replace. Keep Vitest asymmetric matchers inside assertions.
 - Tests are deterministic and never depend on test order.
 
 ## What to test

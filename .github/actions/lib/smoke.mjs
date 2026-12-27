@@ -4,6 +4,7 @@ import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
 import { readApps } from "./apps.mjs";
+import { prop } from "./json.mjs";
 
 const FOREIGN_ORIGIN = "https://smoke-foreign-origin.invalid";
 const READY_ATTEMPTS = 6;
@@ -17,18 +18,7 @@ const { values } = parseArgs({
   },
 });
 const expectedVersion = values["expect-version"];
-const annotate = process.env.GITHUB_ACTIONS === "true";
-
-/**
- * @param {unknown} value
- * @param {string} key
- * @returns {unknown}
- */
-function prop(value, key) {
-  return typeof value === "object" && value !== null
-    ? Reflect.get(value, key)
-    : undefined;
-}
+const annotate = process.env["GITHUB_ACTIONS"] === "true";
 
 /**
  * @param {string} text
@@ -50,7 +40,7 @@ function devPort(dir) {
   const manifest = parseJson(
     readFileSync(path.join("apps", dir, "package.json"), "utf8"),
   );
-  return prop(prop(manifest, "monorepo"), "devPort");
+  return prop(manifest, "monorepo", "devPort");
 }
 
 const apps = readApps();
@@ -61,13 +51,13 @@ function resolveApp(key) {
   if (named) {
     return named;
   }
-  const byRole = apps.filter((app) => app.role === key);
-  if (byRole.length !== 1) {
+  const [match, other] = apps.filter((app) => app.role === key);
+  if (!match || other) {
     throw new Error(
       `--url key "${key}" is neither an app name nor the monorepo.role of exactly one app`,
     );
   }
-  return byRole[0];
+  return match;
 }
 
 /** @type {Map<string, string>} App name → base URL */
@@ -111,12 +101,13 @@ if (targets.length === 0) {
   throw new Error("No app to probe: pass --url <app>=<base-url>");
 }
 
+const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
 /** @type {Record<string, string>} */
 const accessHeaders =
-  process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET
+  CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET
     ? {
-        "CF-Access-Client-Id": process.env.CF_ACCESS_CLIENT_ID,
-        "CF-Access-Client-Secret": process.env.CF_ACCESS_CLIENT_SECRET,
+        "CF-Access-Client-Id": CF_ACCESS_CLIENT_ID,
+        "CF-Access-Client-Secret": CF_ACCESS_CLIENT_SECRET,
       }
     : {};
 
@@ -141,8 +132,7 @@ async function probe(url, init = {}) {
   const started = performance.now();
   try {
     const res = await fetch(url, {
-      method: init.method,
-      body: init.body,
+      ...init,
       headers: { ...accessHeaders, ...init.headers },
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
@@ -177,19 +167,23 @@ function header(outcome, name) {
 /**
  * @param {Target} t
  * @param {Outcome} outcome
- * @returns {string | undefined}
+ * @returns {Pick<Check, "hint">}
  */
 function hint(t, outcome) {
   if ("error" in outcome) {
-    return undefined;
+    return {};
   }
   if (outcome.status === 302 || outcome.status === 403) {
-    return "Cloudflare Access is blocking the probe: set CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET to an Access service token.";
+    return {
+      hint: "Cloudflare Access is blocking the probe: set CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET to an Access service token.",
+    };
   }
   if (t.role === "http-gateway" && outcome.status === 503) {
-    return `A gateway 503 is the fail-closed CORS guard: set this deployment's corsOrigins in apps/${t.dir}/cloudflare.config.ts.`;
+    return {
+      hint: `A gateway 503 is the fail-closed CORS guard: set this deployment's corsOrigins in apps/${t.dir}/cloudflare.config.ts.`,
+    };
   }
-  return undefined;
+  return {};
 }
 
 /**
@@ -257,7 +251,7 @@ async function checkGateway(t, frontends) {
         typeof prop(healthJson, "status") === "string" &&
         typeof prop(healthJson, "version") === "string",
       detail: describe(health),
-      hint: hint(t, health),
+      ...hint(t, health),
     },
     {
       label: "sets X-Request-Id",
@@ -305,17 +299,23 @@ async function checkGateway(t, frontends) {
  * @returns {Promise<Check[]>}
  */
 async function checkFrontend(t) {
-  const routes = [t.healthPath, "/__smoke-deep-link__"];
-  const pages = await Promise.all(routes.map((route) => probe(t.base + route)));
-  return pages.map((page, i) => ({
-    label: `GET ${routes[i]} serves the SPA shell`,
-    ok:
-      "status" in page &&
-      page.status === 200 &&
-      page.body.includes('id="root"'),
-    detail: "error" in page ? page.error : `${page.status} in ${page.ms}ms`,
-    hint: hint(t, page),
-  }));
+  /** @param {string} route */
+  async function checkRoute(route) {
+    const page = await probe(t.base + route);
+    return {
+      label: `GET ${route} serves the SPA shell`,
+      ok:
+        "status" in page &&
+        page.status === 200 &&
+        page.body.includes('id="root"'),
+      detail: "error" in page ? page.error : `${page.status} in ${page.ms}ms`,
+      ...hint(t, page),
+    };
+  }
+  return Promise.all([
+    checkRoute(t.healthPath),
+    checkRoute("/__smoke-deep-link__"),
+  ]);
 }
 
 /**
@@ -329,7 +329,7 @@ async function checkOther(t) {
       label: `GET ${t.healthPath}`,
       ok: "status" in health && health.status === 200,
       detail: describe(health),
-      hint: hint(t, health),
+      ...hint(t, health),
     },
   ];
 }
@@ -396,7 +396,8 @@ if (values.traces && gateway && overrides.size === 0) {
     },
   );
   const rows = prop(
-    prop("body" in query ? parseJson(query.body) : undefined, "result"),
+    "body" in query ? parseJson(query.body) : undefined,
+    "result",
     "rows",
   );
   console.log("# latest requests (local Explorer, newest first)");

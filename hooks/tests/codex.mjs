@@ -29,7 +29,7 @@ const repo = join(scratch, "repo");
 const env = {
   ...process.env,
   TMPDIR: scratch,
-  PATH: scratch + ":" + process.env.PATH,
+  PATH: [scratch, process.env["PATH"]].filter(Boolean).join(":"),
 };
 for (const dir of [
   "hooks/codex",
@@ -48,13 +48,13 @@ writeFileSync(join(repo, worker, route), "");
 symlinkSync(scratch, join(repo, "outside"));
 const runner = join(repo, "hooks/codex/run.mjs");
 // Context tests share one module. Concurrency and the stop gate need real processes.
-const previousTmp = process.env.TMPDIR;
-process.env.TMPDIR = scratch;
+const previousTmp = process.env["TMPDIR"];
+process.env["TMPDIR"] = scratch;
 after(() => {
   if (previousTmp === undefined) {
-    delete process.env.TMPDIR;
+    delete process.env["TMPDIR"];
   } else {
-    process.env.TMPDIR = previousTmp;
+    process.env["TMPDIR"] = previousTmp;
   }
 });
 const fixture = /** @type {typeof import("../codex/events.mjs")} */ (

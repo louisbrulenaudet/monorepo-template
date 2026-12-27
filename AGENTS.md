@@ -64,7 +64,7 @@ Cloudflare tooling is the `cf` CLI over each app's typed `cloudflare.config.ts`,
 | `pnpm run ci` | Full local PR gate: `pnpm run types`, `pnpm run boundaries`, one `turbo run --continue=dependencies-successful` of every check, `pnpm run audit`. Reports all failures in one pass |
 | `pnpm run ci:affected` | Broader mid-task check with boundaries, affected static checks, types, tests, builds and deploy dry runs. Skips the release check, React Doctor and audit |
 | `pnpm run ci:agent` | `ci` with `lint:agent`, `--output-logs=errors-only`, `--log-order=grouped` |
-| `pnpm run ci:sandbox` | `ci:agent` minus `deploy:check`: `cf deploy --dry-run` stats the Worker `.env`, which the agent sandbox denies (rule `ops/ci`). Ask the user to run `pnpm run ci` for that check |
+| `pnpm run ci:sandbox` | Runs `ci:agent` without `deploy:check`. Use the full gate with `SKIP_ENV_FILES=1` to include isolated deployment checks |
 | `pnpm react-doctor` / `:changed` | Offline React Doctor scan of `front-*`; `:changed` after React edits (rule `frontend/react`) |
 | `pnpm types` | `cf workers types` per Worker: regenerates the gitignored `.cloudflare/types/index.d.ts` (global `Env`) from `cloudflare.config.ts`. Cached by Turbo, and `check-types` depends on it |
 | `pnpm spell:check` / `spell:words` | cspell over the repo, dotfiles included / unknown words only, one per line. Vocabulary: `.cspell/project-words.txt` (not in `check` or `ci`) |
@@ -104,7 +104,7 @@ Start with the narrowest relevant check. After a failure, rerun the failing task
 | After editing a `cloudflare.config.ts` | `pnpm check-types` runs `types` first |
 | Mid-task build and deploy checks | `pnpm run ci:affected` |
 | Full gate - required before finishing or opening a PR | `pnpm run ci`, or `pnpm run ci:agent` for machine-readable output |
-| Full gate inside a sandbox | `pnpm run ci:agent`; when `deploy:check` hits `Operation not permitted` on a Worker `.env`, fall back to `pnpm run ci:sandbox` and hand `deploy:check` back to the user |
+| Full gate inside a sandbox | `SKIP_ENV_FILES=1 pnpm run ci:agent` |
 | Run, smoke, browser-check, local traces, Preview probe | skill `run-app` |
 
 Use the harness's background tasks for long checks and dev servers (never a bare `&`). Continue independent work, collect results before reporting and stop servers when done. Prefer completion notifications to polling. When polling is necessary, bound retries and omit the final sleep.

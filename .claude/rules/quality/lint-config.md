@@ -11,9 +11,12 @@ OXC is the source of truth: `.oxlintrc.json` (lint) and `.oxfmtrc.json` (format)
 
 ## oxlint
 
-- `denyWarnings: true`: any warning fails CI.
-- `typeAware: true`, but oxlint's experimental `options.typeCheck` stays off: type checking stays with tsc (`turbo run check-types`), which keeps Turbo's per-package caching and `--affected`.
-- `respectEslintDisableDirectives: false` with `reportUnusedDisableDirectives: "error"`: `eslint-disable*` comments are ignored, and any stray one fails CI.
+- Check `pnpm exec oxlint --print-config` for rules enabled by category before adding individual entries. Test overrides with a matching file from the repo root.
+- Keep type checking in `turbo run check-types` for per-package caching and `--affected`. Oxlint uses types for lint rules.
+- Let `noImplicitReturns` check return paths in strict TypeScript source. Oxlint's `consistent-return` reports a missing return even after an exhaustive union switch. `packages/vitest-config` has no strict project of its own.
+- Modified complexity counts a switch once so every union member can have an explicit case. Keep nesting shallow with guard clauses.
+- The `no-unsafe-assignment` exception in `*.test.*` accommodates Vitest's `any`-typed asymmetric matchers inside object literals. Keep setup and helper files strict.
+- Ignored `eslint-disable*` comments cannot suppress lint findings. Unused `oxlint-disable*` directives fail CI.
 - `typescript/ban-ts-comment` rejects `@ts-ignore` and `@ts-nocheck` and allows `@ts-expect-error` only with a description ([comments.md](comments.md)): a bare suppression would turn `check-types` green with no gate objecting.
 - The `apps/front-*/src/**` override restates the full `plugins` list on purpose: override plugins extend the base, but trimming the list to `react` / `jsx-a11y` enables `react/react-in-jsx-scope` (dozens of false errors). Hook rules and `jsx-a11y` live in that override; no ESLint toolchain exists alongside.
 - TanStack Query checks query keys and client stability. Destructure only the properties you use. Rest destructuring subscribes to every property, and the whole query result is unstable as a React dependency.
@@ -23,6 +26,7 @@ OXC is the source of truth: `.oxlintrc.json` (lint) and `.oxfmtrc.json` (format)
 ## oxfmt
 
 - Oxfmt sorts imports and Tailwind classes, including string arguments to `cx()`. Keep editor import organizers off so saving preserves the same order as CI.
+- Preserve blank-line partitions so the instrumentation import in `main.tsx` stays first. Keep JSDoc identifier casing and avoid repeating parameter defaults in prose.
 - Markdown is formatted natively, except the agent-loaded files `ignorePatterns` lists: padded tables cost context on every load, and oxfmt cannot parse `.mdc`, so formatting `.claude/**` alone would split the rule twins.
 
 ## better-tailwindcss

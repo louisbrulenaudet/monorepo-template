@@ -12,13 +12,16 @@
     "test": {
       "inputs": ["$TURBO_EXTENDS$", "!.env.example", "!.env.*.example"]
     },
+    "build:env": {
+      "cache": false,
+      "inputs": ["build-env.mjs"],
+      "outputs": [".cache/vite-build-env"]
+    },
     "build": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build:env"],
       "inputs": [
         "$TURBO_EXTENDS$",
-        ".env",
-        ".env.*",
-        "!.env.example",
-        "!.env.*.example"
+        { "mode": "jit", "globs": [".cache/vite-build-env"] }
       ],
       "env": [
         "$TURBO_EXTENDS$",

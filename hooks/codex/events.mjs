@@ -92,8 +92,9 @@ function contextFor(event, folder, files) {
           "SELECT context FROM rules WHERE context LIKE 'turn:%' ORDER BY rowid DESC LIMIT 1",
         )
         .get();
-      if (typeof row?.context === "string") {
-        key = row.context;
+      const context = row?.["context"];
+      if (typeof context === "string") {
+        key = context;
       }
     }
     /** @type {Map<string,string>} */
@@ -111,11 +112,9 @@ function contextFor(event, folder, files) {
     const entries = state.entries();
     const unchanged =
       rows.length === state.size &&
-      rows.every((row) => {
+      rows.every(({ id, digest }) => {
         const entry = entries.next().value;
-        return (
-          entry !== undefined && entry[0] === row.id && entry[1] === row.digest
-        );
+        return entry !== undefined && entry[0] === id && entry[1] === digest;
       });
     if (!unchanged) {
       // Only the latest anonymous turn can be recovered without a transcript.

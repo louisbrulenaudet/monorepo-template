@@ -20,8 +20,7 @@
       "enabled": true,
       "signature": true
     },
-    // Prepended to each task's inputs; never add OXC configs here (core/turborepo).
-    "inputs": ["pnpm-workspace.yaml"],
+    "inputs": ["pnpm-workspace.yaml", "!**/.env.example", "!**/.env.*.example"],
     "passThroughEnv": [
       "CI",
       "NODE_ENV",
@@ -135,12 +134,26 @@
     "transit": {
       "description": "No-op graph edge that propagates dependency source changes.",
       "dependsOn": ["^transit"],
-      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!AGENTS.md", "!CLAUDE.md"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.env.example",
+        "!.env.*.example",
+        "!README.md",
+        "!AGENTS.md",
+        "!CLAUDE.md"
+      ]
     },
     "check-types": {
       "description": "Type-check with tsc --noEmit.",
       "dependsOn": ["transit", "types"],
-      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!AGENTS.md", "!CLAUDE.md"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.env.example",
+        "!.env.*.example",
+        "!README.md",
+        "!AGENTS.md",
+        "!CLAUDE.md"
+      ],
       "outputs": ["node_modules/.tmp/*.tsbuildinfo"]
     },
     "types": {
@@ -154,6 +167,8 @@
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "!.env.example",
+        "!.env.*.example",
         "!README.md",
         "!AGENTS.md",
         "!CLAUDE.md",
@@ -167,7 +182,14 @@
     "test": {
       "description": "Run Vitest (Workers pool for worker-* apps; Node for front-*).",
       "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!AGENTS.md", "!CLAUDE.md"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.env.example",
+        "!.env.*.example",
+        "!README.md",
+        "!AGENTS.md",
+        "!CLAUDE.md"
+      ],
       "outputs": [],
       "passThroughEnv": [
         "AI_AGENT",
@@ -221,7 +243,10 @@
     "deploy:check": {
       "description": "cf deploy --prebuilt --mode production --dry-run: validate the Build Output, no credentials.",
       "dependsOn": ["build"],
-      "inputs": ["cloudflare.config.ts"],
+      "inputs": [
+        "cloudflare.config.ts",
+        "$TURBO_ROOT$/.github/actions/lib/deploy-check.mjs"
+      ],
       "outputs": []
     },
     "upload": {

@@ -1,4 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "./library.json"
+  "extends": "./library.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  }
 }

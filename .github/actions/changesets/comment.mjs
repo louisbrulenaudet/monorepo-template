@@ -2,32 +2,14 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 
 import { readApps } from "../lib/apps.mjs";
-import { checkChangesets } from "./lib.mjs";
+import { requiredEnv } from "../lib/env.mjs";
+import { BUMPS, checkChangesets } from "./lib.mjs";
 
-const BUMPS = ["none", "patch", "minor", "major"];
-
-const {
-  HEAD_SHA,
-  GITHUB_SERVER_URL,
-  GITHUB_REPOSITORY,
-  GITHUB_RUN_ID,
-  GITHUB_OUTPUT,
-  GITHUB_STEP_SUMMARY,
-} = process.env;
-if (
-  !HEAD_SHA ||
-  !GITHUB_SERVER_URL ||
-  !GITHUB_REPOSITORY ||
-  !GITHUB_RUN_ID ||
-  !GITHUB_OUTPUT ||
-  !GITHUB_STEP_SUMMARY
-) {
-  throw new Error(
-    "HEAD_SHA and the GitHub Actions run environment are required",
-  );
-}
-const repoUrl = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}`;
-const runUrl = `${repoUrl}/actions/runs/${GITHUB_RUN_ID}`;
+const HEAD_SHA = requiredEnv("HEAD_SHA");
+const GITHUB_OUTPUT = requiredEnv("GITHUB_OUTPUT");
+const GITHUB_STEP_SUMMARY = requiredEnv("GITHUB_STEP_SUMMARY");
+const repoUrl = `${requiredEnv("GITHUB_SERVER_URL")}/${requiredEnv("GITHUB_REPOSITORY")}`;
+const runUrl = `${repoUrl}/actions/runs/${requiredEnv("GITHUB_RUN_ID")}`;
 const guideUrl = `${repoUrl}/blob/${HEAD_SHA}/.changeset/README.md`;
 
 /** @param {string} text */
@@ -43,14 +25,21 @@ function link(file, label = file) {
   return `[\`${label}\`](${repoUrl}/blob/${HEAD_SHA}/${file})`;
 }
 
-/** @param {{ type: string }[]} releases */
+/** @param {import("./lib.mjs").Changeset["releases"]} releases */
 function highest(releases) {
-  return BUMPS[Math.max(...releases.map(({ type }) => BUMPS.indexOf(type)))];
+  const bump = BUMPS.findLast((level) =>
+    releases.some(({ type }) => type === level),
+  );
+  if (!bump) {
+    throw new Error("No recognized release type in the changeset");
+  }
+  return bump;
 }
 
 /** @param {import("./lib.mjs").Changeset} changeset */
 function changesetRow({ id, summary, releases }) {
-  const title = summary.split("\n", 1)[0].trim();
+  const [firstLine = ""] = summary.split("\n", 1);
+  const title = firstLine.trim();
   const note = `${title === "" ? "_No summary_" : cell(title)} · ${link(`.changeset/${id}.md`, `${id}.md`)}`;
   if (releases.length === 0) {
     return `| – | – | ${note} |`;
@@ -136,7 +125,7 @@ function render(check) {
   } else if (notes.length > 0) {
     const bump = highest(notes.flatMap(({ releases }) => releases));
     lines.push(
-      `**${bump[0].toUpperCase()}${bump.slice(1)} bump** from ${plural(notes.length, "release note")}; every app bumps together (${appNames()}).`,
+      `**${bump.charAt(0).toUpperCase()}${bump.slice(1)} bump** from ${plural(notes.length, "release note")}; every app bumps together (${appNames()}).`,
       "",
       ...changesetTable(changesets),
     );

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
+import { prop } from "../lib/json.mjs";
 import { BASE_REF, MAX_TITLE_LENGTH, runtimeCatalogChanges } from "./lib.mjs";
 
 const {
@@ -35,7 +36,11 @@ function describe({ name, from, to }) {
  * @returns {string}
  */
 function render(app, bumps) {
-  const single = `Bump ${describe(bumps[0])}`;
+  const [first] = bumps;
+  if (!first) {
+    throw new Error(`No runtime dependency bumps for ${app}`);
+  }
+  const single = `Bump ${describe(first)}`;
   const listed = `Bump ${bumps.map((bump) => `\`${bump.name}\``).join(", ")}`;
   let title = `Bump ${bumps.length} runtime dependencies`;
   if (bumps.length === 1 && single.length <= MAX_TITLE_LENGTH) {
@@ -103,12 +108,15 @@ if (additions.length === 0 && deletions.length === 0) {
     }),
   });
   const result = await response.json();
-  if (!response.ok || result.errors) {
+  const errors = prop(result, "errors");
+  if (!response.ok || errors) {
     throw new Error(
-      `createCommitOnBranch failed: ${JSON.stringify(result.errors ?? result)}`,
+      `createCommitOnBranch failed: ${errors ? JSON.stringify(errors) : response.status}`,
     );
   }
-  console.log(
-    `Committed ${result.data.createCommitOnBranch.commit.oid} to ${HEAD_REF}.`,
-  );
+  const oid = prop(result, "data", "createCommitOnBranch", "commit", "oid");
+  if (typeof oid !== "string" || !oid) {
+    throw new Error("createCommitOnBranch returned no commit ID");
+  }
+  console.log(`Committed ${oid} to ${HEAD_REF}.`);
 }
