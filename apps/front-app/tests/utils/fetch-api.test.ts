@@ -39,6 +39,35 @@ describe("fetchJsonWithSchema", () => {
     });
   });
 
+  it("retains the request id without exposing malformed JSON in the error", async () => {
+    const response = new Response("private response text", {
+      headers: { [CorsExposedHeader.X_REQUEST_ID]: "req-invalid" },
+    });
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(response));
+
+    const error: unknown = await fetchJsonWithSchema(
+      SAMPLE_URL,
+      SampleSchema,
+    ).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ResponseSchemaError);
+    expect(error).toMatchObject({ requestId: "req-invalid" });
+    expect(error).not.toHaveProperty("cause");
+    expect(String(error)).not.toContain("private");
+  });
+
+  it("preserves transport failures while reading a successful response", async () => {
+    const failure = new TypeError("disconnected");
+    const response = new Response(
+      new ReadableStream({ start: (controller) => controller.error(failure) }),
+    );
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(response));
+
+    await expect(fetchJsonWithSchema(SAMPLE_URL, SampleSchema)).rejects.toBe(
+      failure,
+    );
+  });
+
   it("stops an unread error stream even if cancellation fails", async () => {
     const cancel = vi
       .fn<() => Promise<void>>()

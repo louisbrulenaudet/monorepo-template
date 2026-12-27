@@ -184,7 +184,9 @@ To ship by hand: `pnpm turbo run deploy --filter=<app> --force` (or `pnpm run de
 
 ## Agent tooling
 
-Run `pnpm run browser:check` to test the built SPA in Chromium at 390 and 1440 pixels. Install the browser once if needed with `pnpm --filter=front-app exec playwright install --only-shell chromium`. Screenshots go to `apps/front-app/playwright-report/`.
+Run `pnpm run browser:check` to check the built homepage in Chromium at 390 and 1440 pixels. It checks for horizontal overflow and waits for **Run again** to display a fresh request ID. Install Chromium once if needed with `pnpm --filter=front-app exec playwright install --only-shell chromium`.
+
+Use `pnpm run browser:check --width 390` or `--width 1440` for one viewport. A failed page check saves a screenshot in `apps/front-app/playwright-report/`. Add `--screenshot` for a visual review or `--trace` to diagnose a specific run. Open a trace locally with `pnpm --filter=front-app exec playwright show-trace playwright-report/home-390.zip`. Keep traces private because they can contain page content and network data.
 
 For Lighthouse in Chrome DevTools, run `pnpm run browser:check --serve` and open `http://127.0.0.1:4174/`. Stop the server with Ctrl+C. Both commands build with a local API origin and simulate the health response. Rebuild with the target environment before deployment. See the [run-app guide](.agents/skills/run-app/SKILL.md) for live gateway checks.
 

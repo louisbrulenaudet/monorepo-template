@@ -16,17 +16,15 @@ const sharedTestDefaults: InlineConfig = {
 
 type CloudflareTestOptions = Parameters<typeof cloudflareTest>[0];
 
-/** Workers Vitest config via `@cloudflare/vitest-plugin`. */
 export function defineWorkersConfig(
   cloudflareOptions: CloudflareTestOptions,
   overrides: ViteUserConfig = {},
 ): ViteUserConfig {
   return mergeConfig(
     defineConfig({
+      envDir: false,
       plugins: [cloudflareTest(cloudflareOptions)],
-      test: {
-        ...sharedTestDefaults,
-      },
+      test: sharedTestDefaults,
     }),
     defineConfig(overrides),
   );

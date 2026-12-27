@@ -1,6 +1,7 @@
 import { HealthResponseSchema } from "@repo/dtos-common/api";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { version } from "../../package.json";
 import app from "../../src/index";
 
 const UUID_V4 =
@@ -20,10 +21,8 @@ describe("GET /api/v1/health", () => {
     expect(response.headers.get("X-Request-Id")).toMatch(UUID_V4);
 
     const body: unknown = await response.json();
-    expect(HealthResponseSchema.parse(body)).toEqual({
-      status: "ok",
-      version: expect.stringMatching(/^\d+\.\d+\.\d+/),
-    });
+    expect(body).toEqual({ status: "ok", version });
+    expect(HealthResponseSchema.parse(body)).toEqual(body);
   });
 
   it("mints its own request id instead of trusting the client's", async () => {

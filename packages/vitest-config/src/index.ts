@@ -19,6 +19,7 @@ export function defineNodeConfig(
 ): ViteUserConfig {
   return mergeConfig(
     defineConfig({
+      envDir: false,
       test: {
         ...sharedTestDefaults,
         environment: "node",

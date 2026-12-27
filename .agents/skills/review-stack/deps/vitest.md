@@ -14,7 +14,7 @@ Vitest and the Cloudflare Workers pool: shared preset correctness, pool selectio
 
 - **Collector**: "Vitest" at the installed major - config API (`mergeConfig`/`defineConfig`), pools (`threads`/`forks`/`vmThreads`), reporters (including agent-aware auto-detection), project patterns, experimental flags.
 - **Collector (Workers pool)**: "@cloudflare/vitest-plugin" / Cloudflare Workers testing docs; the vendor documentation MCP takes precedence for vendor questions.
-- **Web fallback**: `vitest.dev`, `developers.cloudflare.com/workers/testing/` - config reference, Workers testing guide, `createTestHarness()` reference.
+- **Web fallback**: `vitest.dev`, `developers.cloudflare.com/workers/testing/` - config reference, Workers testing guide, integration test server.
 - **Version currency**: catalog `vitest`, `@cloudflare/vitest-plugin` in [pnpm-workspace.yaml](../../../../pnpm-workspace.yaml); flag deprecated keys in presets or per-app configs.
 
 ## Scope
@@ -32,7 +32,7 @@ Read both preset entries and every per-app config; sample one Node and one Worke
 
 - **Shared defaults**: mock lifecycle (`restoreMocks`/`clearMocks`/unstub) coherent; `passWithNoTests` only as starter scaffolding; include globs match reality.
 - **Pool selection**: Node suites on `threads` + `isolate: false` justified by cleanup discipline (verify tests clean up); Workers suites never `isolate: false` / custom env; Node apps never resolve the Cloudflare pool package.
-- **Workers testing split**: single-Worker tests in workerd via the pool, which reads `cloudflare.config.ts` in mode `test` (`config: true`) with fake secrets as text bindings there, never in `miniflare.bindings`; multi-Worker integration reserved for Wrangler `createTestHarness()` from a Node suite.
+- **Workers testing split**: single-Worker tests in workerd via the pool, which reads `cloudflare.config.ts` in mode `test` (`config: true`) with fake secrets as text bindings there, never in `miniflare.bindings`. Check multi-Worker integration against the checklist in `packages/vitest-config/AGENTS.md`.
 - **Reporter & CI**: agent-aware reporter detection preserved; GitHub job summaries intact; watch vs run wiring correct.
 - **Version currency**: options still valid; options set to their default removed; new stable options worth adopting.
 - **Agent loop**: per-app filter documented; failure output parseable; DOM/RTL depth delegated to skill `front-vitest`.

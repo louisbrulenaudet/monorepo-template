@@ -31,4 +31,4 @@ paths:
 3. Order: the callee takes a lower `monorepo.deployOrder` than every caller, so it is live before a caller binds it. Remove an RPC method one release after the last caller stops calling it.
 4. Shared payload schemas in `dtos-common/rpc` if needed.
 5. `pnpm types`, then `pnpm check-types`.
-6. The first `worker-*` binding also adds the `createTestHarness` Node suite (checklist in `packages/vitest-config/AGENTS.md`), keeping the pool suites.
+6. With the first `worker-*` binding, add the Node integration suite in `packages/vitest-config/AGENTS.md` and keep the pool suites.

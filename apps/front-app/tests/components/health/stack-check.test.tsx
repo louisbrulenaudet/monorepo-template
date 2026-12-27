@@ -82,11 +82,10 @@ describe("StackCheck", () => {
     expect(await screen.findByText("req-first")).toBeInTheDocument();
 
     const pending: { resolve?: (response: Response) => void } = {};
-    fetchMock.mockImplementationOnce(
-      () =>
-        new Promise<Response>((resolve) => {
-          pending.resolve = resolve;
-        }),
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        pending.resolve = resolve;
+      }),
     );
     const runAgain = screen.getByRole("button", { name: "Run again" });
     await userEvent.click(runAgain);

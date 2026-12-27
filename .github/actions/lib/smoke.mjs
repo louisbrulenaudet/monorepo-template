@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -30,17 +28,6 @@ function parseJson(text) {
   } catch {
     return undefined;
   }
-}
-
-/**
- * @param {string} dir
- * @returns {unknown}
- */
-function devPort(dir) {
-  const manifest = parseJson(
-    readFileSync(path.join("apps", dir, "package.json"), "utf8"),
-  );
-  return prop(manifest, "monorepo", "devPort");
 }
 
 const apps = readApps();
@@ -88,17 +75,18 @@ const targets = apps.flatMap((app) => {
     return [];
   }
   const { name, dir, role, healthPath } = app;
-  if (overrides.size > 0) {
-    const base = overrides.get(name);
-    return base ? [{ name, dir, role, healthPath, base }] : [];
-  }
-  const port = devPort(dir);
-  return typeof port === "number"
-    ? [{ name, dir, role, healthPath, base: `http://localhost:${port}` }]
-    : [];
+  const base =
+    overrides.size > 0
+      ? overrides.get(name)
+      : `http://localhost:${app.devPort}`;
+  return base ? [{ name, dir, role, healthPath, base }] : [];
 });
 if (targets.length === 0) {
   throw new Error("No app to probe: pass --url <app>=<base-url>");
+}
+const gateway = targets.find((t) => t.role === "http-gateway");
+if (expectedVersion !== undefined && !gateway) {
+  throw new Error("--expect-version requires an http-gateway target");
 }
 
 const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
@@ -133,7 +121,10 @@ async function probe(url, init = {}) {
   try {
     const res = await fetch(url, {
       ...init,
-      headers: { ...accessHeaders, ...init.headers },
+      headers: {
+        ...(new URL(url).protocol === "https:" && accessHeaders),
+        ...init.headers,
+      },
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });
@@ -152,8 +143,7 @@ function describe(outcome) {
   if ("error" in outcome) {
     return `request failed: ${outcome.error}`;
   }
-  const body = outcome.body.replace(/\s+/g, " ").slice(0, 120);
-  return `${outcome.status} in ${outcome.ms}ms ${body}`;
+  return `${outcome.status} in ${outcome.ms}ms`;
 }
 
 /**
@@ -239,17 +229,20 @@ async function checkGateway(t, frontends) {
   ]);
 
   const healthJson = "body" in health ? parseJson(health.body) : undefined;
+  const version = prop(healthJson, "version");
   const missingJson = "body" in missing ? parseJson(missing.body) : undefined;
+  const missingId = header(missing, "x-request-id");
   const foreignHeader = header(foreign, "access-control-allow-origin");
   /** @type {Check[]} */
   const checks = [
     {
-      label: `GET ${t.healthPath} returns { status, version }`,
+      label: `GET ${t.healthPath} reports ok and a version`,
       ok:
         "status" in health &&
         health.status === 200 &&
-        typeof prop(healthJson, "status") === "string" &&
-        typeof prop(healthJson, "version") === "string",
+        prop(healthJson, "status") === "ok" &&
+        typeof version === "string" &&
+        version.length > 0,
       detail: describe(health),
       ...hint(t, health),
     },
@@ -263,32 +256,34 @@ async function checkGateway(t, frontends) {
       ok:
         "status" in missing &&
         missing.status === 404 &&
-        typeof prop(missingJson, "error") === "string",
+        prop(missingJson, "error") === "Not Found" &&
+        Boolean(missingId) &&
+        prop(missingJson, "requestId") === missingId,
       detail: describe(missing),
     },
     {
       label: "CORS refuses a foreign origin",
       ok:
-        !("error" in foreign) &&
-        foreignHeader !== FOREIGN_ORIGIN &&
-        foreignHeader !== "*",
-      detail: `allow-origin=${foreignHeader}`,
+        "status" in foreign && foreign.status === 204 && foreignHeader === null,
+      detail: `${describe(foreign)} allow-origin=${foreignHeader}`,
     },
   ];
   allowed.forEach((response, i) => {
     const allowedHeader = header(response, "access-control-allow-origin");
     checks.push({
       label: `CORS allows ${allowedOrigins[i]}`,
-      ok: allowedHeader === allowedOrigins[i],
-      detail: `allow-origin=${allowedHeader}`,
+      ok:
+        "status" in response &&
+        response.status === 204 &&
+        allowedHeader === allowedOrigins[i],
+      detail: `${describe(response)} allow-origin=${allowedHeader}`,
     });
   });
   if (expectedVersion !== undefined) {
-    const version = prop(healthJson, "version");
     checks.push({
       label: `serves version ${expectedVersion}`,
       ok: version === expectedVersion,
-      detail: `version=${String(version)}`,
+      detail: `version=${typeof version === "string" ? JSON.stringify(version) : "missing"}`,
     });
   }
   return checks;
@@ -308,7 +303,7 @@ async function checkFrontend(t) {
         "status" in page &&
         page.status === 200 &&
         page.body.includes('id="root"'),
-      detail: "error" in page ? page.error : `${page.status} in ${page.ms}ms`,
+      detail: describe(page),
       ...hint(t, page),
     };
   }
@@ -378,7 +373,6 @@ if (overrides.size > 0) {
   }
 }
 
-const gateway = targets.find((t) => t.role === "http-gateway");
 if (values.traces && gateway && overrides.size === 0) {
   const query = await probe(
     `${gateway.base}/cdn-cgi/local/explorer/api/local/observability/query`,

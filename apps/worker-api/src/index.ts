@@ -86,7 +86,7 @@ app.get("/", (c) =>
     },
     200,
     {
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "no-store",
     },
   ),
 );

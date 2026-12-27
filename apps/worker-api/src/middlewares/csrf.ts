@@ -1,4 +1,4 @@
-import { isUnsafeHttpMethod, parseHttpMethod } from "@repo/enums-common";
+import { isUnsafeHttpMethod } from "@repo/enums-common";
 import { defineMiddleware } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../app-env";
@@ -10,8 +10,7 @@ function isAllowedSecFetchSite(value: string | undefined): boolean {
 
 export const csrfMiddleware = defineMiddleware<AppEnv>(
   async function originGate(c, next) {
-    const method = parseHttpMethod(c.req.method);
-    if (method === undefined || !isUnsafeHttpMethod(method)) {
+    if (!isUnsafeHttpMethod(c.req.method)) {
       return await next();
     }
 

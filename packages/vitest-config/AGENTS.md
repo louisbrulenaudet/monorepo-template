@@ -77,18 +77,15 @@ export default defineWorkersConfig(
 | Layer | Tool | Use for |
 |-------|------|---------|
 | **Unit** | `defineWorkersConfig` / `@cloudflare/vitest-plugin` (tests inside workerd) | Handlers, helpers, single-Worker routes via `exports.default.fetch` / `env` from `cloudflare:workers` |
-| **Integration** | Wrangler `createTestHarness()` from **Node** Vitest | Multi-Worker production builds, gateway to worker-* RPC, bindingOverrides, MSW/Playwright |
+| **Integration** | `@cloudflare/test-server` from Node Vitest | Gateway to `worker-*` RPC across local builds |
 
-`front-*` always uses `defineNodeConfig`; never attach `cloudflareTest` or the harness to the SPA for unit suites.
+`front-*` unit suites use `defineNodeConfig` alone.
 
-## Multi-Worker integration (when to add createTestHarness)
+## Multi-Worker integration
 
-Do **not** add a harness suite while the repo only has `worker-api` + `front-app`. Wire it when scaffolding the first `worker-*` (or a fixture pair) that `worker-api` binds with `bindings.worker()` in its `cloudflare.config.ts`.
+Wait for the first `bindings.worker()` call in `worker-api`. The [Cloudflare test server](https://developers.cloudflare.com/workers/testing/test-server/) reads `cf build` output. Wrangler's harness requires Wrangler configuration.
 
-1. Keep each Worker's existing Vitest pool suite for unit/route tests.
-2. Add a Node Vitest project (or package script) that depends on `build` of the Workers under test: the harness runs production output, which `cf build` writes to `.cloudflare/output/`.
-3. Start the harness with one `workers` entry for worker-api and one for the new worker. Its documented `configPath` inputs are a Wrangler config or the Vite plugin's generated `wrangler.json`, and neither exists here since the move to `cf`: confirm how the harness loads cf Build Output before wiring it ([test harness docs](https://developers.cloudflare.com/workers/testing/test-harness/)).
-4. Lifecycle: beforeAll listen, afterEach reset, afterAll close; on failure call server.debug().
-5. One golden example: gateway HTTP to service-binding RPC to assert response; use bindingOverrides / mock Workers for upstreams you do not want live.
-6. Optional later: share lifecycle helpers from this package (Node entry only) once a second consumer exists - never preemptively.
-7. Document the new suite in the owning apps' AGENTS.md and root AGENTS.md.
+1. Keep both pool suites. Add a separate Node Vitest task that depends on both Workers' `build` tasks.
+2. Call `createTestServer({ workers })` with one `{ projectDir }` per app, gateway first. Use `envOverrides` for fake secrets and mock external services.
+3. Await `server.listen()` in `beforeAll`, `server.reset()` in `afterEach`, and `server.close()` in `afterAll`. Inspect `server.getLogs()` before reset on failure.
+4. Send one request through `server.fetch("/…")` and assert a response that requires the real RPC call. Document the command in the root and owning apps' guides.

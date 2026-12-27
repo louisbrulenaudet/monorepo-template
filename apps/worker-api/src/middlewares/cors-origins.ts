@@ -1,7 +1,4 @@
-import {
-  allowsWildcardCorsOrigins,
-  isStrictCorsAppEnvironment,
-} from "@repo/enums-common";
+import { AppEnvironment } from "@repo/enums-common";
 
 // `https://*<rest-of-first-label>.<3+ labels>`: the `*` stays inside the first
 // label, and three labels after it keep public suffixes (`*.workers.dev`, `*.co.uk`) out.
@@ -53,16 +50,16 @@ export function resolveCorsOrigins(
 ): CorsOriginResolution {
   const origins = parseCorsOrigins(corsOrigins);
   if (origins === null) {
-    return isStrictCorsAppEnvironment(environment)
-      ? { ok: false, reason: "missing_allowlist" }
-      : { ok: true, origins };
+    return environment === AppEnvironment.DEV
+      ? { ok: true, origins }
+      : { ok: false, reason: "missing_allowlist" };
   }
   const wildcards = origins.filter((entry) => entry.includes("*"));
   if (wildcards.length > 0) {
     if (!wildcards.every((entry) => WILDCARD_ORIGIN.test(entry))) {
       return { ok: false, reason: "invalid_wildcard" };
     }
-    if (!allowsWildcardCorsOrigins(environment)) {
+    if (environment !== AppEnvironment.PREVIEW) {
       return { ok: false, reason: "wildcard_not_allowed" };
     }
   }

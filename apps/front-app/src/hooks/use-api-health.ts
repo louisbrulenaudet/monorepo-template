@@ -1,36 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { ApiHealthStatus } from "#/enums/api-health-status";
 import { healthQueryOptions } from "#/services/worker-api/health-query-options";
 
 /** @internal */
 export function resolveApiHealthStatus({
-  isFetching,
-  isPaused,
-  isSuccess,
-  isError,
-}: {
-  isFetching: boolean;
-  isPaused: boolean;
-  isSuccess: boolean;
-  isError: boolean;
-}): ApiHealthStatus {
-  if (isPaused) {
+  status,
+  fetchStatus,
+}: Pick<UseQueryResult, "status" | "fetchStatus">): ApiHealthStatus {
+  if (fetchStatus === "paused") {
     return ApiHealthStatus.IDLE;
   }
 
-  if (isFetching && !isSuccess) {
-    return ApiHealthStatus.CHECKING;
-  }
-
-  if (isSuccess) {
+  if (status === "success") {
     return ApiHealthStatus.HEALTHY;
   }
 
-  if (isError) {
-    return ApiHealthStatus.UNHEALTHY;
+  if (fetchStatus === "fetching") {
+    return ApiHealthStatus.CHECKING;
   }
 
-  return ApiHealthStatus.IDLE;
+  return status === "error" ? ApiHealthStatus.UNHEALTHY : ApiHealthStatus.IDLE;
 }
 
 export function useApiHealth() {

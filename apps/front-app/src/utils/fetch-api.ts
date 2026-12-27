@@ -1,12 +1,7 @@
+import type { ZodMiniType } from "zod/mini";
 import { CorsExposedHeader } from "@repo/enums-common";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
-
-type ResponseSchema<T> = {
-  safeParse: (
-    data: unknown,
-  ) => { success: true; data: T } | { success: false; error: Error };
-};
 
 export type FetchJsonOptions = {
   signal?: AbortSignal;
@@ -34,8 +29,8 @@ export class FetchApiError extends Error {
 export class ResponseSchemaError extends Error {
   readonly requestId: string | null;
 
-  constructor(requestId: string | null, cause: Error) {
-    super("Response body does not match its schema", { cause });
+  constructor(requestId: string | null, cause?: Error) {
+    super("Response body does not match its schema", cause && { cause });
     this.name = "ResponseSchemaError";
     this.requestId = requestId;
   }
@@ -48,7 +43,7 @@ export type FetchJsonResult<T> = {
 
 export async function fetchJsonWithSchema<T>(
   url: string,
-  schema: ResponseSchema<T>,
+  schema: ZodMiniType<T>,
   options?: FetchJsonOptions,
 ): Promise<FetchJsonResult<T>> {
   const timeoutSignal = AbortSignal.timeout(
@@ -70,7 +65,16 @@ export async function fetchJsonWithSchema<T>(
     throw new FetchApiError(res.status, res.statusText, requestId);
   }
 
-  const json: unknown = await res.json();
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      // Parsers can include response text in the message Sentry would capture.
+      throw new ResponseSchemaError(requestId);
+    }
+    throw error;
+  }
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
     throw new ResponseSchemaError(requestId, parsed.error);

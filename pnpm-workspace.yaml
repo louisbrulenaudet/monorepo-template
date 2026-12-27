@@ -44,7 +44,7 @@ catalog:
   cspell: ^10.7.0
   eslint-plugin-better-tailwindcss: ^4.12.0
   happy-dom: ^21.0.4
-  hono: ^5.0.3
+  hono: ^5.0.6
   jscpd: ^5.4.4
   knip: ^6.57.0
   oxc-transform-react: ^0.156.0
@@ -102,6 +102,9 @@ permissions:
     skills: true
   '@tanstack/devtools-vite':
     skills: true
+  # The repo already provides tanstack-router for the SPA.
+  '@tanstack/react-router':
+    skills: false
   '@tanstack/router-plugin':
     skills: true
   esbuild:

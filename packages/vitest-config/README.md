@@ -41,6 +41,6 @@ Pin `root` and `test.dir` with `resolvePackageRoot(import.meta.dirname)` in ever
 
 Each app's `test` script is `vitest run` (CI, agents, and the Turbo cache) and `test:watch` is `vitest`, for humans. Run them with `pnpm test` / `pnpm test:watch` from the root, or scope with `pnpm turbo run test --filter=<app>`.
 
-The Workers pool is the unit-test layer. Multi-Worker integration against production builds uses Wrangler's `createTestHarness()` once a second Worker is bound, following the checklist in `AGENTS.md`.
+Use the Workers pool to test a single Worker. At the first service binding, follow the [integration checklist](AGENTS.md#multi-worker-integration) to test both `cf build` outputs together.
 
 Agent and contributor detail: [AGENTS.md](AGENTS.md).

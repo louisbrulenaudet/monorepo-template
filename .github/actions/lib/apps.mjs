@@ -10,6 +10,7 @@ const APPS_DIR = "apps";
  * @property {string} name Npm name, and the `pnpm --filter` selector
  * @property {string} dir Directory name under `apps/`
  * @property {string} version
+ * @property {number} devPort
  * @property {number} deployOrder `monorepo.deployOrder`; lower promotes first
  * @property {string} role `monorepo.role`; `http-gateway` marks the app CD
  *   smokes
@@ -31,7 +32,7 @@ function readApp(dir) {
     throw new Error(`Missing string name/version in ${manifestPath}`);
   }
 
-  const { deployOrder, role, healthPath } = object(
+  const { deployOrder, role, healthPath, devPort } = object(
     monorepo,
     `${manifestPath} monorepo`,
   );
@@ -46,6 +47,11 @@ function readApp(dir) {
     throw new Error(`Missing string monorepo.role in ${manifestPath}`);
   }
 
+  if (healthPath === null && (role === "http-gateway" || role === "frontend")) {
+    throw new Error(
+      `The ${role} in ${manifestPath} needs a public monorepo.healthPath.`,
+    );
+  }
   if (
     healthPath !== null &&
     (typeof healthPath !== "string" || !healthPath.startsWith("/"))
@@ -57,7 +63,18 @@ function readApp(dir) {
     );
   }
 
-  return { name, dir, version, deployOrder, role, healthPath };
+  if (
+    typeof devPort !== "number" ||
+    !Number.isInteger(devPort) ||
+    devPort < 1 ||
+    devPort > 65535
+  ) {
+    throw new Error(
+      `Invalid monorepo.devPort in ${manifestPath}. Use an integer from 1 to 65535.`,
+    );
+  }
+
+  return { name, dir, version, devPort, deployOrder, role, healthPath };
 }
 
 /**
@@ -68,31 +85,33 @@ function readApp(dir) {
 export function readApps() {
   const apps = readdirSync(APPS_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => readApp(entry.name));
+    .map((entry) => readApp(entry.name))
+    .toSorted((a, b) => a.deployOrder - b.deployOrder);
 
-  if (apps.length === 0) {
-    throw new Error(`No apps found under ${APPS_DIR}/`);
-  }
-
-  const sorted = apps.toSorted((a, b) => a.deployOrder - b.deployOrder);
-  let previous;
-  for (const app of sorted) {
-    if (previous?.deployOrder === app.deployOrder) {
-      throw new Error(
-        `Apps ${previous.name} and ${app.name} share monorepo.deployOrder ` +
-          `${app.deployOrder} in ${APPS_DIR}/. Promote order must be total - give each ` +
-          "app its own position (callees before their callers).",
-      );
+  for (const field of /** @type {const} */ (["deployOrder", "devPort"])) {
+    const seen = new Map();
+    for (const app of apps) {
+      const value = app[field];
+      if (seen.has(value)) {
+        throw new Error(
+          `Apps ${seen.get(value)} and ${app.name} share monorepo.${field} ${value}.`,
+        );
+      }
+      seen.set(value, app.name);
     }
-    previous = app;
   }
 
-  const gateways = sorted.filter((app) => app.role === "http-gateway");
-  if (gateways.length > 1) {
+  const [gateway, secondGateway] = apps.filter(
+    (app) => app.role === "http-gateway",
+  );
+  if (!gateway || secondGateway) {
+    throw new Error(`Expected exactly one http-gateway under ${APPS_DIR}/.`);
+  }
+  const frontend = apps.find((app) => app.role === "frontend");
+  if (frontend && frontend.deployOrder < gateway.deployOrder) {
     throw new Error(
-      `Apps ${gateways.map((app) => app.name).join(", ")} all declare monorepo.role ` +
-        '"http-gateway". CD and Previews address the gateway by role, so exactly one app may hold it.',
+      `Set monorepo.deployOrder so the http-gateway deploys before ${frontend.name}.`,
     );
   }
-  return sorted;
+  return apps;
 }

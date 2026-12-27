@@ -8,7 +8,7 @@ A minimal, production-oriented monorepo starter: **pnpm workspaces** + **Turbore
 
 `pnpm install`, then `pnpm dev` (all dev servers). One-time machine setup (`cf` telemetry off, `pnpm run login:cloudflare` / `login:turbo`, `pnpm prepare` for the Vite+ pre-commit hooks): README "Getting started".
 
-A new worker under `apps/` needs `monorepo.role` (`http-gateway` for the single gateway, `frontend` for an SPA; `apps.mjs` rejects a second gateway), `monorepo.deployOrder` (lower promotes first: callees before callers, so RPC `worker-*` / `queue-*` before the gateway and the gateway before the SPAs that call it), and `monorepo.healthPath` (public probe path, or `null` for no public HTTP surface) in its `package.json`, then `pnpm install` before turbo commands. Nothing else lists apps: the changeset group, the root `--filter='./apps/*'` scripts, and CD all discover them.
+For each new app, set `monorepo.role`, `monorepo.devPort`, `monorepo.deployOrder` and `monorepo.healthPath` in its `package.json`, then run `pnpm install` before Turbo commands. Give each app a unique order, with callees first, then the single `http-gateway`, then each `frontend`. Use a public probe path for HTTP apps and `null` for private Workers. Changesets, root scripts and CD discover apps automatically.
 
 ## Worker Prefixes
 
@@ -39,13 +39,17 @@ App-local detail: `apps/*/AGENTS.md` and `packages/*/AGENTS.md`.
 | Agent rules | `.claude/rules/<cat>/<name>.md` **and** its `.cursor/rules/<cat>/<name>.mdc` twin, in the same change (rule `core/agent-instructions`) |
 | Bindings / secrets | `env` in `apps/<worker>/cloudflare.config.ts`: `bindings.text()` for plain values, `bindings.secret()` for secrets with a `bindings.text()` fake in the `test` mode |
 | Tests (unit) | `apps/<app>/tests/` + `@repo/vitest-config` (Node, `front-*`) or `@repo/vitest-config/workers` (Cloudflare pool, every Worker); every new test passes the authoring gate in rule `quality/testing` |
-| Tests (multi-Worker integration) | Wrangler `createTestHarness()` from a Node suite - only once a second Worker + service binding exists, and never replacing the per-app pool suites; see [`packages/vitest-config/AGENTS.md`](packages/vitest-config/AGENTS.md) |
+| Tests (multi-Worker integration) | Add a Node suite with `@cloudflare/test-server` only at the first service binding. Keep the per-app pool suites. See [`packages/vitest-config/AGENTS.md`](packages/vitest-config/AGENTS.md) |
 
 Queue-only / dual-handler workers: `handlers/request.ts`, `handlers/message.ts`, shared `services/`, minimal `index.ts`.
 
 ## Environment
 
-Node 26 (≥ 26.12.1, the October 2026 security release) and the exact pnpm version pinned in root `package.json`. A Worker app may keep a gitignored `.env` for local secret values, which `cf dev` loads; the shell works too (`SENTRY_DSN=<dsn> pnpm dev`; Turbo passes `SENTRY_DSN` through to `worker-api#dev`), and unset leaves Sentry off in dev. Never a `.dev.vars`: it breaks the Vitest pool, which skips only an unreadable `.env`. The agent sandbox denies reading a Worker `.env`, and the Cloudflare Vite plugin aborts on an env file it cannot read, so `.claude/settings.json` sets `SKIP_ENV_FILES=1` and each app's `vite.config.ts` turns it into `envDir: false`: sandboxed `cf dev` / `cf build` start without the `.env` values (Sentry off). Every `front-app` `.env*` file holds only public `VITE_*` values; frontend dev overrides go in `.env`, which the sandboxed dev server skips in favor of the `src/config/env.ts` defaults. Local ports: rule `backend/ports`.
+Use Node 26 (≥ 26.12.1) and the exact pnpm version pinned in root `package.json`. Local ports follow rule `backend/ports`.
+
+- `cf dev` reads Worker secrets from a gitignored `.env` or the shell. Never use `.dev.vars`. Turbo passes `SENTRY_DSN` to `worker-api#dev`. Unset leaves Sentry off.
+- Every frontend `.env*` file holds only public `VITE_*` values. Put local overrides in `.env`.
+- Claude Code and Codex set `SKIP_ENV_FILES=1`. Both apps skip env files during development and builds, so the SPA uses `src/config/env.ts` defaults unless the shell supplies values. Both Vitest configurations always skip env files.
 
 A worktree is a fresh checkout: run `pnpm install --frozen-lockfile --prefer-offline` in it before any turbo command. Sparse-checkout and `.worktreeinclude` policy: rule `core/worktrees`.
 

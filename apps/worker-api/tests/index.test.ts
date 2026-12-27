@@ -4,12 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import app from "../src/index";
 
 describe("worker-api root", () => {
-  it("GET / returns gateway metadata with version metadata id", async () => {
+  it("GET / returns the current gateway version without caching the request id", async () => {
     const response = await exports.default.fetch(
       new Request("http://example.com/"),
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
     const body: unknown = await response.json();
     expect(body).toEqual({
       message: "Worker API",
