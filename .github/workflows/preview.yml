@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 1
 
       - name: Setup pnpm and Node.js
-        uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@26
           install: false
@@ -71,7 +71,7 @@ jobs:
         run: bash .github/actions/previews/deploy-previews.sh
 
       - name: Comment Preview URLs
-        uses: changesets/action/pr-comment@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/pr-comment@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           body: ${{ steps.previews.outputs.body }}
           update-id: worker-previews
@@ -98,7 +98,7 @@ jobs:
           fetch-depth: 1
 
       - name: Setup pnpm and Node.js
-        uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@26
           install: false
